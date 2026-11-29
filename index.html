@@ -105,6 +105,7 @@ main{min-width:0}
 .boardWrap{container-type:inline-size;position:relative}
 .board{position:relative;width:100%;aspect-ratio:2212/1671;background:url(img/boards/central.webp) center/100% 100% no-repeat;border-radius:1cqw;box-shadow:0 10px 30px #0008}
 .t{position:absolute;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 .2cqw .15cqw #000b)}
+.hvb{position:absolute;transform:translate(40%,-125%);z-index:8;pointer-events:none;background:#f4d27a;color:#3a2a08;border:.15cqw solid #6b4b12;border-radius:1cqw;padding:.05cqw .45cqw;font:700 1.25cqw/1.2 system-ui,sans-serif;box-shadow:0 .15cqw .3cqw #0008}
 .t img{width:100%;display:block}
 .hexhit{position:absolute;transform:translate(-50%,-50%);width:11.3cqw;height:9.79cqw;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);z-index:5}
 .hexhit:hover{background:#ffffff14}
@@ -773,9 +774,10 @@ function emptyRegionFrom(id){ // zones vides connectées, adjacentes à id
 }
 function harvestValue(id){
   const p = Z(id).piece;
-  if (p.kind==='soja') return 1;
-  if (p.kind==='betail') return emptyRegionFrom(id);
-  if (p.kind==='coca') return ZB[id].adj.filter(a=>{ const q=Z(a).piece; return q && (q.type==='base'||q.type==='prod'); }).length;
+  const m = p.weak ? 1 : 2; // règle du 29/11 : valeur pleine si intacte, 1 $ par unité si affaiblie
+  if (p.kind==='soja') return p.weak ? 1 : 3;
+  if (p.kind==='betail') return m*ZB[id].adj.filter(isEmpty).length;
+  if (p.kind==='coca') return m*ZB[id].adj.filter(a=>{ const q=Z(a).piece; return q && (q.type==='base'||q.type==='prod'); }).length;
   return 0;
 }
 function weaken(id, by){
@@ -1092,7 +1094,7 @@ function harvestKind(c, k){
   const e=S.expl[c]; let tot=0;
   const T2=S.turn&&cur()===c?tct():null; let strong=0, bonus=0;
   prodZones(k).filter(id=>Z(id).piece.owner===c).forEach(id=>{ const v=harvestValue(id); if(k!=='soja'&&!v) return;
-    if (T2){ if(k==='coca'&&tokensAround(id)>=3) T2.flags.C01=true; if(k==='betail'&&v>=3) T2.flags.C03=true; if(k==='soja'&&!Z(id).piece.weak) strong++; }
+    if (T2){ if(k==='coca'&&tokensAround(id)>=3) T2.flags.C01=true; if(k==='betail'&&emptyRegionFrom(id)>=3) T2.flags.C03=true; if(k==='soja'&&!Z(id).piece.weak) strong++; }
     if ((k==='coca'&&hasCt(c,'C01'))||(k==='soja'&&hasCt(c,'C02'))||(k==='betail'&&hasCt(c,'C03'))) bonus++;
     if (ZB[id].kind==='oil'&&hasCt(c,'C07')) bonus+=1; if (ZB[id].kind==='mine'&&hasCt(c,'C08')) bonus+=2;
     tot+=v; weaken(id); });
@@ -1748,13 +1750,13 @@ function evalSeat(seat){
   } else {
     const e=S.expl[seat], mine=prods.filter(id=>Z(id).piece.owner===seat);
     f.vp=e.vp + (S.over? (S.over.winner===seat?20:-20):0); f.money=e.money; f.res=e.storage.or*5+e.storage.petrole*3+e.storage.forest;
-    f.prod=mine.reduce((n,id)=>n+(Z(id).piece.weak?0.5:1),0); f.harvest=mine.reduce((n,id)=>n+harvestValue(id)*(Z(id).piece.weak?0.6:1),0);
+    f.prod=mine.reduce((n,id)=>n+(Z(id).piece.weak?0.5:1),0); f.harvest=mine.reduce((n,id)=>n+harvestValue(id)*0.5,0);
     f.cards=e.cards.Animal.length*0.9+e.cards.Personne.length*1.2+e.cards.Esprit.length*Math.min(1.2,0.15*e.atouts.length+0.5)+e.luxe.length;
     f.ctDone=(e.ctDone||[]).length; f.ctHand=e.contrats.filter(id=>ctOk(seat,id)).length*3+e.contrats.length*0.2; f.atouts=e.atouts.length;
     f.donation=e.donation; f.arena=ARENAS.reduce((n,a)=>n+S.arenas[a][seat]-S.arenas[a].F*0.4,0);
     f.frontier=explAdj(seat).filter(id=>isEmpty(id)||isWooded(id)).length; f.forestTok=forestTok; f.conscience=S.conscience;
     f.rivalVp=Math.max(0,...EXPL.filter(c=>c!==seat).map(c=>S.expl[c].vp)); f.align=ARENAS.reduce((n,a)=>n+(2-S.align[a]),0);
-    if (w.moneyPV!==undefined){ const lc=10+S.conscience; f.moneyPV=Math.min(e.money,40)/lc; f.prodPot=mine.reduce((n,id)=>n+harvestValue(id)*(Z(id).piece.weak?1:1.8),0)/lc;  f.res=(e.storage.or*5+e.storage.petrole*3+e.storage.forest)/lc; }
+    if (w.moneyPV!==undefined){ const lc=10+S.conscience; f.moneyPV=Math.min(e.money,40)/lc; f.prodPot=mine.reduce((n,id)=>n+harvestValue(id)*(Z(id).piece.weak?0.6:1),0)/lc;  f.res=(e.storage.or*5+e.storage.petrole*3+e.storage.forest)/lc; }
     if (w.objProg!==undefined){ const OI=objInfo(), OP=OI.prog; f.objProg=OP[seat]; f.objNear=OI.near[seat]; f.luxeReady=S.luxe.length?Math.min(1,e.money/(10+S.conscience)):0; f.threat=threatE(seat); f.rivalObj=OI.excl[seat]; f.coop=OI.coop[seat]; f.forestObj=objProgF(); f.forestArena=ARENAS.reduce((n,a)=>n+Math.min(2,S.arenas[a].F),0); }
   }
   let sc=0; for (const k in f) sc+=(w[k]||0)*f[k]; return sc;
@@ -2216,6 +2218,7 @@ function stackHTML(z){
   for (let i=0;i<st.forest;i++) layers.push({src:TOK('foret_r'),w:4.6,fz:z.id});
   let h='', y=0;
   layers.forEach((l,i)=>{ h+=`<div class="t" ${l.zt?`data-zt="${l.zt}"`:''} ${l.fz?`data-fz="${l.fz}"`:''} style="left:${c.x}%;top:${c.y}%;width:${l.w}cqw;margin-top:${-y}cqw;z-index:${i+1}"><img src="${l.src}"></div>`; y+=1.15; });
+  if (st.piece && st.piece.type==='prod') h+=`<div class="hvb" style="left:${c.x}%;top:${c.y}%" title="Valeur de récolte">${harvestValue(z.id)}$</div>`;
   if (st.meeple) h+=`<div class="t" data-mz="${z.id}" style="left:${c.x}%;top:${c.y}%;width:3.4cqw;margin-top:${-y+0.35}cqw;z-index:9"><img src="${TOK('foret_meeple_r')}"></div>`;
   return h;
 }
@@ -2308,7 +2311,7 @@ function renderSum(){
 const ACT_TIP={
   deforester:'Déforester : par point d’action, retirez 1 jeton Forêt d’une zone adjacente à vos jetons (stocké, max 2) — ou chassez 1 Peuple de la Forêt. Vider une zone vous donne son Or / Pétrole.',
   exploiter:'Exploiter : par point d’action, placez 1 production (Bétail, Coca, Soja) sur une zone vide adjacente.',
-  recolter:'Récolter : vendez votre bois stocké (1 $ chacun) ou récoltez tous vos jetons d’un type (Soja 1 $, Bétail selon les zones vides reliées, Coca selon les voisins occupés). Les jetons récoltés s’affaiblissent.',
+  recolter:'Récolter : vendez votre bois stocké (1 $ chacun) ou récoltez tous vos jetons d’un type (Soja 3 $ ; Bétail 2 $ par zone vide adjacente ; Coca 2 $ par jeton Exploitant adjacent ; 1 $ par unité si le jeton est affaibli). La valeur est affichée sur chaque jeton. Les jetons récoltés s’affaiblissent.',
   acheter:'Acheter : une carte Protecteur de la Rivière (coût en $), un Bien de luxe (10 + Conscience, +1 PV), un Atout de votre main, ou un don à la Fondation Amazonie.',
   influencer:'Influencer : placez 1 meeple dans une Arène (ou déplacez-en un si tous sont posés).',
   reboiser:'Reboiser : placez X jetons Forêt (pris en A) sur des zones vides ou boisées (max 3 par zone).',
@@ -2712,7 +2715,7 @@ const TUTO = [
    <div class="tacts">
    <div>${TI('orange_deforester.webp')}<p><b>Déforester</b> : retirer un jeton Forêt d’une zone boisée adjacente (stocké pour être vendu, 2 max), ou chasser un Peuple de la Forêt.</p></div>
    <div>${TI('orange_exploiter.webp')}<p><b>Exploiter</b> : poser une culture (Soja, Bétail ou Coca) sur une zone vide adjacente.</p></div>
-   <div>${TI('orange_recolter.webp')}<p><b>Récolter</b> tous les jetons d’un type : le bois stocké (1 $ chacun), le Soja, le Bétail (selon les zones vides reliées) ou la Coca (selon les voisins). Une culture récoltée s’affaiblit, puis disparaît.</p></div>
+   <div>${TI('orange_recolter.webp')}<p><b>Récolter</b> tous les jetons d’un type : le bois stocké (1 $ chacun), le Soja (3 $), le Bétail (2 $ par zone vide adjacente) ou la Coca (2 $ par jeton Exploitant adjacent). Une culture affaiblie ne rapporte plus que 1 $ par unité. La valeur est affichée sur chaque jeton. Une culture récoltée s’affaiblit, puis disparaît.</p></div>
    <div>${TI('orange_acheter.webp')}<p><b>Acheter</b> : une carte de la Rivière, un Bien de luxe (10 $ + Conscience), un Atout de sa main… ou faire un <b>don</b> à la Fondation Amazonie.</p></div>
    <div>${TI('orange_influencer.webp')}<p><b>Influencer</b> : placer un meeple dans une Arène. Les Atouts et Contrats se piochent en fin de manche (alignement médiatique), 5 de chaque au maximum en main.</p></div></div>
    <p class="tip">« Adjacent » = touchant une zone où tu as déjà un jeton (camp de base, culture, meeple…).</p>` },
