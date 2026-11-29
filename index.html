@@ -632,7 +632,7 @@ const CARD = Object.fromEntries([...PROTECTEURS,...ENQUETES,...LUXE,...EVENEMENT
 const BACK = { pr:'img/cards/back_pr.webp', en:'img/cards/back_en.webp', lx:'img/cards/back_lx.webp', ev:'img/cards/back_ev.webp' };
 const TOK = n => `img/tok/${n}.png`;
 let EXPL = ['orange','bleu'];
-const ANIMAL_INC = 1; // $ par Animal à chaque fin de manche
+const ANIMAL_INC = 0; // plus de revenus des Animaux (règle du 29/11) : 3 Animaux = 1 PV ; chaque Esprit = −1 $ sur les Atouts
 const NAMES = { F:'le Protecteur', orange:'Orange', bleu:'Bleu', blanc:'Blanc' };
 const CAP = t => t.charAt(0).toUpperCase()+t.slice(1);
 const NAME = s => s==='F' ? 'le Protecteur' : (EXPL.includes(s) ? 'Exploitant '+(EXPL.indexOf(s)+1) : (NAMES[s]||s));
@@ -920,8 +920,7 @@ function flowTargets(){
       for (const k of ['betail','coca','soja']) T.buttons.push({lbl:`×${e.prod[k]}`,img:TOK(`${c}_${k}_r`),tip:PROD[k],sel:f.prodKind===k,dis:!e.prod[k],fn:()=>{f.prodKind=k;render();}});
       const exTg = hasCt(c,'C05') ? [...new Set([...adj, ...allZ().filter(id=>ZB[id].adj.some(a=>{ const p=Z(a).piece; return p&&p.owner&&p.owner!==c; }))])] : adj;
       if (f.prodKind && e.prod[f.prodKind]) add(exTg.filter(isEmpty), id=>{ const k=f.prodKind; e.prod[k]--; Z(id).piece={type:'prod',kind:k,owner:c,weak:false}; fly(TOK(`${c}_${k}_r`),{sel:`#abar [data-k="${k}"]`,alt:`#sum-${c} h3`},{zone:id,hide:true}); log(`${CAP(NAME(c))} place ${PROD[k]}.`); if(!e.prod[k]) f.prodKind=['betail','coca','soja'].find(q=>e.prod[q]>0)||null; flowStep(); });
-      add(adj.filter(id=>{const p=Z(id).piece;return p&&p.type==='prod'&&p.owner!==c;}), id=>{ weaken(id); flowStep(); });
-      T.prompt='Cliquez une zone vide pour y placer la production choisie, ou une production adverse pour l’affaiblir.';
+      T.prompt='Cliquez une zone vide adjacente pour y placer la production choisie.';
     }
     if (f.act==='recolter'){
       if (e.storage.forest) T.buttons.push({lbl:'Bois stocké',harv:{imgs:Array(e.storage.forest).fill(TOK('foret_r')),gain:e.storage.forest*(hasCt(c,'C04')?2:1)},fn:()=>{ const n=e.storage.forest, bon=hasCt(c,'C04')?n:0; e.money+=n+bon; statM(c,'+Récolte du bois',n+bon); if(bon) log(`Contrat : +${bon} $ sur le bois.`); tct().wood++; if(!tct().kinds.includes('bois')) tct().kinds.push('bois'); e.storage.forest=0; S.forest.C+=n; for(let i=0;i<n;i++) fly(TOK('foret_r'),{sel:`#sum-${c} .c-bois`},{sel:'#sum-F .c-C'}); log(`${CAP(NAME(c))} vend ${n} bois (+${n} $). Jetons → C du Protecteur.`); flowStep(); }});
@@ -939,7 +938,7 @@ function flowTargets(){
       S.river.forEach((sl,i)=>{ const cost=Math.max(0,TRACK.riverCost[i][1]-(hasCt(c,'C09')?1:0)); if (sl&&sl.k==='pr'&&!sl.hidden&&e.money>=cost) T.river[i]=()=>{
         if (e.money<cost || S.river[i]!==sl) return toast(`Il faut ${cost} $.`); const card=CARD[sl.id]; e.money-=cost; statM(c,'-Cartes de la Rivière',cost); e.cards[card.type].push(card.id); S.river[i]=null; S.turn.riverChanged=true; S.flags.bought[card.type]=true;
         log(`${CAP(NAME(c))} achète ${card.name} (${card.type}) pour ${cost} $.`);
-        if (card.type==='Esprit'&&e.cards.Esprit.length%3===0) gainVP(c,1,'3 Esprits');
+        if (card.type==='Animal'&&e.cards.Animal.length%3===0) gainVP(c,1,'3 Animaux');
         if (card.type==='Personne'&&e.cards.Personne.length%2===0) upgradeToken(c);
         flowStep(); }; });
       for (const n of [1,2,3]) T.buttons.push({lbl:`Don ${n} $`,dis:e.money<n||e.donation>=9||e.donation+n>9,fn:()=>{
@@ -956,9 +955,6 @@ function flowTargets(){
         flowStep(); }); T.prompt='Cliquez une Arène (partie grise) pour y placer un meeple.'; }
       else if (!f.moveFrom){ ARENAS.filter(a=>S.arenas[a][c]).forEach(a=>T.arenas[a+'|ex']=()=>{ f.moveFrom=a; render(); }); T.prompt='Tous vos meeples sont placés : cliquez l’Arène d’où le retirer.'; }
       else { ARENAS.filter(a=>a!==f.moveFrom).forEach(a=>T.arenas[a+'|ex']=()=>{ S.arenas[f.moveFrom][c]--; S.arenas[a][c]++; log(`${CAP(NAME(c))} déplace un meeple vers l’Arène ${ARENA_LABEL[a]}.`); flowStep(); }); T.prompt='Cliquez l’Arène d’arrivée.'; }
-      const na=hasCt(c,'C15')?2:1, nc=hasCt(c,'C20')?2:1;
-      T.buttons.push({lbl:`Piocher ${na} Atout${na>1?'s':''}`,fn:()=>{ drawAtouts(c,na); flowStep(); }});
-      T.buttons.push({lbl:`Piocher ${nc} Contrat${nc>1?'s':''}`,fn:()=>{ drawContrats(c,nc); flowStep(); }});
     }
   } else {
     const F=S.forest;
@@ -1010,7 +1006,7 @@ function endRound(){
     for (const c of EXPL){ S.expl[c].meeplesHand+=S.arenas[a][c]; } S.arenas[a]=Object.fromEntries(S.seats.map(x=>[x,0]));
   }
   // c) Revenus
-  for (const c of EXPL){ const n=S.expl[c].cards.Animal.length; if(n){ S.expl[c].money+=ANIMAL_INC*n; statM(c,'+Revenus des Animaux',ANIMAL_INC*n); log(`${CAP(NAME(c))} : revenus +${ANIMAL_INC*n} $ (${n} Animal).`); } }
+  for (const c of EXPL){ const n=S.expl[c].cards.Animal.length; if(n&&ANIMAL_INC){ S.expl[c].money+=ANIMAL_INC*n; statM(c,'+Revenus des Animaux',ANIMAL_INC*n); log(`${CAP(NAME(c))} : revenus +${ANIMAL_INC*n} $ (${n} Animal).`); } }
   // d) Victoire des Exploitants
   const top=Math.max(...EXPL.map(c=>S.expl[c].vp));
   if (top>=4){ const cands=EXPL.filter(c=>S.expl[c].vp===top).sort((a,b)=>S.expl[b].money-S.expl[a].money); S.over={winner:cands[0],why:`${CAP(NAME(cands[0]))} atteint ${top} Prestige.`}; log(`🏆 ${NAME(cands[0])} gagne la partie !`, true); render(); return; }
@@ -1490,10 +1486,10 @@ function gainRiverCard(c, i){ // achat/prise d'une carte Protecteur de la Riviè
   const e=S.expl[c], sl=S.river[i], card=CARD[sl.id];
   e.cards[card.type].push(card.id); S.river[i]=null; S.turn.riverChanged=true; S.flags.bought[card.type]=true;
   log(`${CAP(NAME(c))} prend ${card.name} (${card.type}).`);
-  if (card.type==='Esprit'&&e.cards.Esprit.length%3===0) gainVP(c,1,'3 Esprits');
+  if (card.type==='Animal'&&e.cards.Animal.length%3===0) gainVP(c,1,'3 Animaux');
   if (card.type==='Personne'&&e.cards.Personne.length%2===0) upgradeToken(c);
 }
-function atCost(c,id){ return Math.max(0,CARD[id].cost-(hasCt(c,'C19')?1:0)); }
+function atCost(c,id){ return Math.max(0,CARD[id].cost-(hasCt(c,'C19')?1:0)-S.expl[c].cards.Esprit.length); }
 function playAtout(c, id, done){
   const e=S.expl[c], card=CARD[id];
   const cost=atCost(c,id); if (e.money<cost){ toast(`Il faut ${cost} $.`); return done(); } e.money-=cost; statM(c,'-Atouts joués',cost); discardAtout(c,id); if (S.turn&&cur()===c) tct().atouts++; log(`${CAP(NAME(c))} joue l’Atout « ${card.name} » (${cost} $).`, true); flash(card.img);
@@ -1753,7 +1749,7 @@ function evalSeat(seat){
     const e=S.expl[seat], mine=prods.filter(id=>Z(id).piece.owner===seat);
     f.vp=e.vp + (S.over? (S.over.winner===seat?20:-20):0); f.money=e.money; f.res=e.storage.or*5+e.storage.petrole*3+e.storage.forest;
     f.prod=mine.reduce((n,id)=>n+(Z(id).piece.weak?0.5:1),0); f.harvest=mine.reduce((n,id)=>n+harvestValue(id)*(Z(id).piece.weak?0.6:1),0);
-    f.cards=e.cards.Animal.length*ANIMAL_INC+e.cards.Personne.length*1.2+e.cards.Esprit.length*1.3+e.luxe.length;
+    f.cards=e.cards.Animal.length*0.9+e.cards.Personne.length*1.2+e.cards.Esprit.length*Math.min(1.2,0.15*e.atouts.length+0.5)+e.luxe.length;
     f.ctDone=(e.ctDone||[]).length; f.ctHand=e.contrats.filter(id=>ctOk(seat,id)).length*3+e.contrats.length*0.2; f.atouts=e.atouts.length;
     f.donation=e.donation; f.arena=ARENAS.reduce((n,a)=>n+S.arenas[a][seat]-S.arenas[a].F*0.4,0);
     f.frontier=explAdj(seat).filter(id=>isEmpty(id)||isWooded(id)).length; f.forestTok=forestTok; f.conscience=S.conscience;
@@ -2291,7 +2287,7 @@ function renderSum(){
       <div class="ln"><div class="chip c-bois" title="Bois en stockage (max 2)" style="opacity:${e.storage.forest?1:.45}"><img src="${TOK('foret_r')}">${e.storage.forest}</div>
         <div class="chip c-petrole" title="Pétrole" style="opacity:${e.storage.petrole?1:.45}"><img src="${TOK('petrole_r')}">${e.storage.petrole}</div>
         <div class="chip c-or" title="Or" style="opacity:${e.storage.or?1:.45}"><img src="${TOK('or_r')}">${e.storage.or}</div></div>
-      <div class="goals" title="Façons de gagner un point de Prestige">${goal('i_objectif',(e.projCount||0)%2,2,'2 Projets réalisés → 1 PV')}${goal('i_esprit',e.cards.Esprit.length%3,3,'3 Esprits → 1 PV')}${goal('i_contrat',(e.ctDone||[]).length%3,3,'3 Contrats réussis → 1 PV')}${goal('i_luxe',0,1,'1 Bien de luxe → 1 PV')}</div></div>
+      <div class="goals" title="Façons de gagner un point de Prestige">${goal('i_objectif',(e.projCount||0)%2,2,'2 Projets réalisés → 1 PV')}${goal('i_animal',e.cards.Animal.length%3,3,'3 Animaux → 1 PV')}${goal('i_contrat',(e.ctDone||[]).length%3,3,'3 Contrats réussis → 1 PV')}${goal('i_luxe',0,1,'1 Bien de luxe → 1 PV')}</div></div>
       <div class="vpcol"><div class="vpsm" title="Points de Prestige (4 pour gagner)"><img src="${TOK(c+'_vp_r')}">${e.vp}</div>${S.firstPlayer===c?`<img class="fp" src="${TOK('premier_r')}">`:''}</div></div>`; }
   $('#sumbar').innerHTML=h;
   $('#roundLbl').textContent = S.over ? 'Partie terminée' : `Manche ${S.round} · tour ${Math.min(S.turnIdx+1,S.order.length)}/${S.order.length}`;
@@ -2311,10 +2307,10 @@ function renderSum(){
 
 const ACT_TIP={
   deforester:'Déforester : par point d’action, retirez 1 jeton Forêt d’une zone adjacente à vos jetons (stocké, max 2) — ou chassez 1 Peuple de la Forêt. Vider une zone vous donne son Or / Pétrole.',
-  exploiter:'Exploiter : par point d’action, placez 1 production (Bétail, Coca, Soja) sur une zone vide adjacente — ou affaiblissez 1 production adverse adjacente.',
+  exploiter:'Exploiter : par point d’action, placez 1 production (Bétail, Coca, Soja) sur une zone vide adjacente.',
   recolter:'Récolter : vendez votre bois stocké (1 $ chacun) ou récoltez tous vos jetons d’un type (Soja 1 $, Bétail selon les zones vides reliées, Coca selon les voisins occupés). Les jetons récoltés s’affaiblissent.',
   acheter:'Acheter : une carte Protecteur de la Rivière (coût en $), un Bien de luxe (10 + Conscience, +1 PV), un Atout de votre main, ou un don à la Fondation Amazonie.',
-  influencer:'Influencer : placez 1 meeple dans une Arène (ou déplacez-en un si tous sont posés) — ou piochez 1 Atout / 1 Contrat.',
+  influencer:'Influencer : placez 1 meeple dans une Arène (ou déplacez-en un si tous sont posés).',
   reboiser:'Reboiser : placez X jetons Forêt (pris en A) sur des zones vides ou boisées (max 3 par zone).',
   proteger:'Protéger : X fois, placez 1 Peuple de la Forêt sur une zone dense (3 Forêt) ou déplacez-en un vers une zone boisée adjacente.',
   resister:'Résister : affaiblissez X productions différentes adjacentes à un Peuple de la Forêt.',
@@ -2417,7 +2413,7 @@ function renderHand(){
   } else { const e=S.expl[seat];
     const dK=disc?(pd.kind==='ct'?'ct':'at'):null;
     h+=e.atouts.map(id=>dK==='at'?`<div class="hslot ${(UI.discSel||[]).includes(id)?'dsel':''}" data-disc="${id}">${cardHTML(CARD[id].img,'',CARD[id].name,false)}</div>`
-      :`<div class="hslot ${UI.T.hand&&UI.T.hand[id]?'tgt':''}" data-hand="${id}">${cardHTML(CARD[id].img,'',`${CARD[id].name} — ${CARD[id].cost} $`,!(UI.T.hand&&UI.T.hand[id]))}</div>`).join('');
+      :`<div class="hslot ${UI.T.hand&&UI.T.hand[id]?'tgt':''}" data-hand="${id}">${cardHTML(CARD[id].img,'',`${CARD[id].name} — ${atCost(seat,id)} $${atCost(seat,id)<CARD[id].cost?` (au lieu de ${CARD[id].cost} $)`:''}`,!(UI.T.hand&&UI.T.hand[id]))}</div>`).join('');
     h+=e.contrats.map(id=>`<div class="hslot ${dK==='ct'&&(UI.discSel||[]).includes(id)?'dsel':''} ${ctOk(seat,id)?'ctok':''}" ${dK==='ct'?`data-disc="${id}"`:''} data-tipx="${esc('Condition : '+CT_COND[id]+' — améliore l’action '+EXPL_ACTIONS[CARD[id].act])}">${cardHTML(CARD[id].img,'',CARD[id].name,dK!=='ct')}</div>`).join('');
     if (!e.atouts.length&&!e.contrats.length) h+='<span class="note">Main vide.</span>';
     h+=`</div><div class="hl"><img src="img/ico/i_atout.png" style="height:18px;vertical-align:middle"> ${e.atouts.length} Atout(s) · <img src="img/ico/i_contrat.png" style="height:18px;vertical-align:middle"> ${e.contrats.length} Contrat(s) · réussis : ${(e.ctDone||[]).length}</div>`;
@@ -2438,7 +2434,7 @@ function renderSide(){ renderHand(); renderFresques();
 
 const FA = [183,535,887,1240,1592].map(x=>x/1792*100); // cercles d'action, plateau Forêt
 const EA = [142,425,708,991,1275].map(x=>x/1417*100);  // cercles d'action, plateau Exploitant
-const TUCK = { Animal:1.8, Personne:29.8, Esprit:57.3 }; // début des emplacements du haut (% de largeur)
+const TUCK = { Esprit:1.8, Personne:29.8, Animal:57.3 }; // début des emplacements du haut (% de largeur)
 function tuckPad(e){ const n=Math.max(1,...['Animal','Personne','Esprit'].map(t=>e.cards[t].length)); return 4.6+(n-1)*2.6; } // en % de la largeur
 function tucked(e){ // cartes glissées sous l'emplacement du haut : seul le haut (avec le badge) dépasse
   let h=''; const pad=tuckPad(e);
@@ -2682,7 +2678,7 @@ const TUTO = [
    <p class="tip">Ce tutoriel résume les règles en quelques pages. Tu peux aussi apprendre en jouant : le jeu ne te laisse cliquer que sur les coups autorisés.</p>` },
  { t:'Comment gagner ?', img:['img/tok/orange_vp_r.png','img/tok/conscience_r.png'], h:`
    <h4>Un Exploitant gagne avec 4 points de Prestige ⭐</h4>
-   <ul><li>Acheter un <b>Bien de luxe</b> : 1 ⭐</li><li>Réaliser 2 <b>Objectifs</b> : 1 ⭐</li><li>Réussir 3 <b>Contrats</b> : 1 ⭐</li><li>Collectionner 3 cartes <b>Esprit</b> : 1 ⭐</li><li>Être le <b>premier donateur</b> de la Fondation Amazonie quand la Conscience passe de 3 à 4, puis de 7 à 8</li></ul>
+   <ul><li>Acheter un <b>Bien de luxe</b> : 1 ⭐</li><li>Réaliser 2 <b>Objectifs</b> : 1 ⭐</li><li>Réussir 3 <b>Contrats</b> : 1 ⭐</li><li>Collectionner 3 cartes <b>Animal</b> : 1 ⭐</li><li>Être le <b>premier donateur</b> de la Fondation Amazonie quand la Conscience passe de 3 à 4, puis de 7 à 8</li></ul>
    <p>La victoire se vérifie en fin de manche. En cas d’égalité, le plus riche l’emporte.</p>
    <h4>La Forêt gagne quand la Conscience écologique 🌍 atteint la dernière case</h4>
    <p>Elle avance d’une case à chaque fin de manche, et la Forêt peut l’accélérer : réaliser des Objectifs, publier 2 Enquêtes, créer 2 Fresques ou déclencher un Événement avec une force de 3.</p>` },
@@ -2698,7 +2694,6 @@ const TUTO = [
      <ul><li><b>Politique</b> : en bas, la Forêt régénère 3 jetons ; en haut, chaque Exploitant présent gagne 1 $ et pioche 1 Atout.</li>
      <li><b>Judiciaire</b> : en bas, la Forêt reboise 2 (gratuit) ; en haut, chaque Exploitant présent pose 1 production (comme Exploiter).</li>
      <li><b>Médiatique</b> : en bas, la Forêt pose 1 Peuple sur une zone boisée ; en haut, chaque Exploitant présent peut défausser X Atouts pour gagner X+1 $.</li></ul></li>
-   <li><b>Revenus</b> : chaque carte Animal achetée rapporte 1 $.</li>
    <li><b>Victoire ?</b> Un Exploitant à 4 ⭐ ou plus gagne.</li>
    <li><b>Conscience</b> : le pion avance d’une case.</li>
    <li><b>Récupération</b> : la Forêt régénère ses jetons, les Exploitants reprennent leurs jetons d’action.</li>
@@ -2716,13 +2711,13 @@ const TUTO = [
  { t:'Les 5 actions des Exploitants', img:[], h:`
    <div class="tacts">
    <div>${TI('orange_deforester.webp')}<p><b>Déforester</b> : retirer un jeton Forêt d’une zone boisée adjacente (stocké pour être vendu, 2 max), ou chasser un Peuple de la Forêt.</p></div>
-   <div>${TI('orange_exploiter.webp')}<p><b>Exploiter</b> : poser une culture (Soja, Bétail ou Coca) sur une zone vide adjacente, ou affaiblir la culture d’un rival.</p></div>
+   <div>${TI('orange_exploiter.webp')}<p><b>Exploiter</b> : poser une culture (Soja, Bétail ou Coca) sur une zone vide adjacente.</p></div>
    <div>${TI('orange_recolter.webp')}<p><b>Récolter</b> tous les jetons d’un type : le bois stocké (1 $ chacun), le Soja, le Bétail (selon les zones vides reliées) ou la Coca (selon les voisins). Une culture récoltée s’affaiblit, puis disparaît.</p></div>
    <div>${TI('orange_acheter.webp')}<p><b>Acheter</b> : une carte de la Rivière, un Bien de luxe (10 $ + Conscience), un Atout de sa main… ou faire un <b>don</b> à la Fondation Amazonie.</p></div>
-   <div>${TI('orange_influencer.webp')}<p><b>Influencer</b> : placer un meeple dans une Arène, ou piocher un Atout ou un Contrat (5 de chaque au maximum en main).</p></div></div>
+   <div>${TI('orange_influencer.webp')}<p><b>Influencer</b> : placer un meeple dans une Arène. Les Atouts et Contrats se piochent en fin de manche (alignement médiatique), 5 de chaque au maximum en main.</p></div></div>
    <p class="tip">« Adjacent » = touchant une zone où tu as déjà un jeton (camp de base, culture, meeple…).</p>` },
  { t:'Cartes des Exploitants', img:['img/cards/at01.webp','img/cards/ct01.webp','img/cards/ob01.webp'], h:`
-   <ul><li><b>Cartes Forêt achetées</b> : glissées sous ton plateau, elles donnent des bonus. Chaque Animal rapporte 1 $ par manche, 2 Personnes retournent un jeton d’action sur sa face verso, et 3 Esprits donnent 1 ⭐.</li>
+   <ul><li><b>Cartes Forêt achetées</b> : glissées sous ton plateau, elles donnent des bonus. 3 Animaux donnent 1 ⭐, 2 Personnes retournent un jeton d’action sur sa face verso, et chaque Esprit réduit de 1 $ le coût de tes Atouts.</li>
    <li><b>Atouts</b> : des coups spéciaux à acheter depuis ta main (5 Atouts max).</li>
    <li><b>Contrats</b> : des défis. Quand tu remplis la condition, le Contrat se glisse sous une action et la <b>renforce pour toujours</b>. Tous les 3 Contrats : 1 ⭐. Tu peux garder 5 Contrats en main.</li>
    <li><b>Objectifs</b> : former un motif précis sur le plateau, dans n’importe quel sens. Tous les participants gagnent de l’argent, et l’Objectif devient une nouvelle action.</li></ul>` },
@@ -2798,7 +2793,7 @@ const tRes=c=>{ const e=S.expl[c]; return e&&(e.storage.or||e.storage.petrole)&&
 const COACH=[
  {t:'Bienvenue !', next:true, txt:()=>`Tu vas jouer la <b>première manche</b> en contrôlant les 3 camps : l’<b style="color:${COLOR.orange}">Exploitant 1</b> (orange), l’<b style="color:${COLOR.bleu}">Exploitant 2</b> (bleu) et <b style="color:${COLOR.F}">la Forêt</b>.<br>Je te montre chaque fois où cliquer.`},
  {t:'Le plateau', next:true, hl:['#board'], txt:()=>`La carte est faite de <b>zones hexagonales</b>. Une zone avec au moins 1 jeton Forêt est <b>boisée</b>, avec 3 jetons elle est <b>dense</b>.<br>Les gisements cachent de l’<b>Or</b> et du <b>Pétrole</b> sous les arbres. Les <b>Arènes</b> et les pistes servent à la politique, aux médias et à la justice.`},
- {t:'Les deux objectifs', next:true, hl:['#sumbar'], txt:()=>`Ici, les camps.<br>Un <b>Exploitant</b> gagne avec <b>4 ⭐</b>. Les compteurs montrent ses façons d’en gagner : Biens de luxe, Objectifs, Contrats, 3 Esprits, dons à la Fondation.<br><b>La Forêt</b> gagne si la <b>Conscience écologique</b> atteint le bout de sa piste. Elle avance d’une case par manche, et plus vite grâce à la Forêt.`},
+ {t:'Les deux objectifs', next:true, hl:['#sumbar'], txt:()=>`Ici, les camps.<br>Un <b>Exploitant</b> gagne avec <b>4 ⭐</b>. Les compteurs montrent ses façons d’en gagner : Biens de luxe, Objectifs, Contrats, 3 Animaux, dons à la Fondation.<br><b>La Forêt</b> gagne si la <b>Conscience écologique</b> atteint le bout de sa piste. Elle avance d’une case par manche, et plus vite grâce à la Forêt.`},
  {t:'La Rivière', next:true, hl:['#river'], txt:()=>`La <b>Rivière</b> propose 5 cartes, avec leur coût en dessous (1 à 5).<br>Les Exploitants les <b>achètent</b> pour des bonus. La Forêt les <b>active</b> (Mobiliser) pour leur effet.`},
  {t:'Objectifs, Événement, Fresque', next:true, hl:['#objs','#evpanel','#frpanel'], txt:()=>`<b>Objectifs</b> : des motifs à former sur la carte, dans n’importe quel sens.<br><b>Événement</b> : il se révèle quand les Exploitants dépensent 3 Or ou Pétrole, et devient une arme pour la Forêt.<br><b>Fresque</b> : la Forêt la remplit avec les cartes qu’elle active.`},
  // ---- Orange
@@ -2809,9 +2804,9 @@ const COACH=[
  {t:'Exploiter', seat:'orange', hl:['#abar','#board'], wait:()=>tSeat()!=='orange', txt:()=>`👉 Choisis une culture dans la barre, puis clique une <b>zone vide</b> adjacente.<br>• <b>Soja</b> : 1 $ par jeton récolté.<br>• <b>Bétail</b> : 1 $ par zone vide reliée.<br>• <b>Coca</b> : 1 $ par zone voisine occupée par un Exploitant.${S.turn&&tActs()>=2&&tRes('orange')?`<br><br>💡 Tu as un <b>Or/Pétrole</b> : clique-le pour une 3ᵉ action ou pour le vendre. Sinon, clique <b>Fin du tour</b>. Attention, chaque jeton dépensé rapproche un Événement pour la Forêt !`:''}`},
  // ---- Bleu
  {t:'Exploitant 2 · Acheter', seat:'bleu', only:{a:'eact',k:'acheter'}, hl:['[data-a="tok"]','[data-a="eact"][data-k="acheter"]'], wait:()=>UI.flow&&UI.flow.act==='acheter', txt:()=>`Au tour de l’<b>Exploitant 2</b>, le rival du premier.<br>👉 Clique un jeton, puis <b>Acheter</b>.`},
- {t:'Acheter une carte', seat:'bleu', hl:['#river'], wait:()=>!UI.flow&&tActs()>=1, txt:()=>`👉 Clique une carte de la <b>Rivière</b> que tu peux payer (tu as <b>${S.expl.bleu.money} $</b>).<br>Elle se glisse sous ton plateau :<br>• chaque <b>Animal</b> rapporte 2 $ par manche ;<br>• <b>2 Personnes</b> retournent un jeton d’action sur sa face ② ;<br>• <b>3 Esprits</b> donnent 1 ⭐.`},
+ {t:'Acheter une carte', seat:'bleu', hl:['#river'], wait:()=>!UI.flow&&tActs()>=1, txt:()=>`👉 Clique une carte de la <b>Rivière</b> que tu peux payer (tu as <b>${S.expl.bleu.money} $</b>).<br>Elle se glisse sous ton plateau :<br>• <b>3 Animaux</b> donnent 1 ⭐ ;<br>• <b>2 Personnes</b> retournent un jeton d’action sur sa face ② ;<br>• chaque <b>Esprit</b> réduit de 1 $ le coût de tes Atouts.`},
  {t:'Influencer', seat:'bleu', only:{a:'eact',k:'influencer'}, hl:['[data-a="tok"]','[data-a="eact"][data-k="influencer"]'], wait:()=>UI.flow&&UI.flow.act==='influencer', txt:()=>`👉 Jeton, puis <b>Influencer</b>.`},
- {t:'Les Arènes', seat:'bleu', hl:['#abar','#board'], wait:()=>tSeat()!=='bleu', txt:()=>`👉 Place un meeple dans une <b>Arène</b>, ou pioche un Atout ou un Contrat (5 de chaque au maximum en main).<br>En fin de manche, le camp <b>majoritaire</b> de chaque Arène déplace l’Alignement vers lui. Les Alignements changent les règles : gains des Objectifs, nombre de cartes piochées, zones boisées minimum…`},
+ {t:'Les Arènes', seat:'bleu', hl:['#abar','#board'], wait:()=>tSeat()!=='bleu', txt:()=>`👉 Place un meeple dans une <b>Arène</b>.<br>En fin de manche, le camp <b>majoritaire</b> de chaque Arène déplace l’Alignement vers lui. Les Alignements changent les règles : gains des Objectifs, nombre de cartes piochées, zones boisées minimum…`},
  {t:'Compléter la Rivière', hl:['#abar','#river'], wait:()=>!S.pending.length, txt:()=>`L’Exploitant 2 a pris une carte : la Rivière se décale et la <b>Forêt</b> comble le trou.<br>👉 Choisis une carte Forêt du paquet, ou glisse une de tes Enquêtes (1 au maximum).`},
  // ---- Forêt
  {t:'Tour de la Forêt · force', seat:'F', hl:['[data-a="fx"]','#sum-F'], wait:()=>UI.fx||UI.flow, txt:()=>`Au tour de <b>la Forêt</b>. Elle n’a pas de jetons d’action : elle prend <b>1, 2 ou 3 jetons Forêt</b> dans sa réserve <b>A</b>. Leur nombre est la <b>force X</b> de l’action.<br>👉 Clique la <b>pile de 2 jetons</b>.`},
@@ -2823,7 +2818,7 @@ const COACH=[
  {t:'À toi de jouer', wait:()=>!S.turn&&!S.pending.length, txt:()=>{ const s=tSeat(); const tip=!s?'':s==='F'?`<b>Protéger</b> pose un Peuple sur une zone dense, qu’on ne peut alors plus déforester. <b>Résister</b> affaiblit les cultures voisines d’un Peuple.`:`Essaie <b>Récolter</b> pour vendre ton bois ou tes cultures. <b>Influencer</b> peut aussi piocher des <b>Contrats</b> : quand tu en remplis un, il renforce une action pour toujours.`;
    return `Chaque camp a <b>3 tours</b> par manche, soit 6 jetons d’action. Finis la manche librement : seuls les coups permis sont cliquables, et <b>↶</b> annule.<br><br>💡 ${tip}${s&&s!=='F'&&tRes(s)?'<br>💡 Pense à ton Or/Pétrole !':''}`; }},
  {t:'Fin de manche', hl:['[data-a="endround"]'], wait:()=>S.round>=2, txt:()=>S.turn===null&&!S.pending.length?`La phase Actions est finie.<br>👉 Clique <b>Résoudre la fin de manche</b>.`:`La fin de manche est en cours…`},
- {t:'Ce qui s’est passé', next:true, hl:['#sumbar','#log'], txt:()=>`La fin de manche s’est jouée automatiquement :<br>1. <b>Rapport de force</b> dans les Arènes (avec un bonus si l’Alignement était déjà au bout de sa piste) ;<br>2. <b>Revenus</b> (1 $ par Animal) ;<br>3. la <b>Conscience</b> avance d’une case ;<br>4. la Forêt <b>régénère</b> ses jetons (C → A, B → C), les Exploitants reprennent leurs jetons ;<br>5. <b>pioche</b> selon l’Alignement médiatique ;<br>6. la Rivière se décale.<br>Tout est noté dans le <b>Journal</b>.`},
+ {t:'Ce qui s’est passé', next:true, hl:['#sumbar','#log'], txt:()=>`La fin de manche s’est jouée automatiquement :<br>1. <b>Rapport de force</b> dans les Arènes (avec un bonus si l’Alignement était déjà au bout de sa piste) ;<br>2. la <b>Conscience</b> avance d’une case ;<br>3. la Forêt <b>régénère</b> ses jetons (C → A, B → C), les Exploitants reprennent leurs jetons ;<br>4. <b>pioche</b> d’Atouts et de Contrats selon l’Alignement médiatique (seul moyen d’en obtenir, avec quelques cartes) ;<br>5. la Rivière se décale.<br>Tout est noté dans le <b>Journal</b>.`},
  {t:'Tu sais jouer !', end:true, txt:()=>`Bravo ! Tu connais l’essentiel.<br>Pour les détails, chaque carte et chaque bouton ont une info-bulle au survol.<br>Que veux-tu faire ?`},
 ];
 function startCoach(){ UNDO=[]; TURNSNAP=null; newGame(3); S.ai={F:false,orange:false,bleu:false}; S.tuto=true; VIEW='orange'; TUT={on:true,i:0}; STARTED=true;
