@@ -96,10 +96,18 @@ main{min-width:0}
 .abar .hint{font-size:12px;color:var(--mut)}
 .tokpick{display:flex;gap:4px}
 .tokpick{display:grid!important;grid-template-columns:repeat(3,36px);gap:3px}
+.tokcol{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.tokstack{display:flex;align-items:center;padding-left:14px;min-height:40px}
+.tokstack img{width:38px;margin-left:-14px;filter:drop-shadow(0 2px 2px #0008)}
+.tokstack img.blk{opacity:.3;filter:grayscale(1)}
+.salebox{display:flex;align-items:center;gap:5px;padding:4px 6px;border:1px solid #f4d27a66;border-radius:8px;background:#f4d27a14;font-size:12px;font-weight:700;color:#f4d27a}
+.salebox .sbtn{padding:3px 7px;font-size:12px;display:flex;align-items:center;gap:3px}
+.salebox .sbtn img{height:20px}
 .acol{display:inline-flex;flex-direction:column;align-items:center;gap:3px;vertical-align:top}
-.aslots{display:flex;gap:3px;justify-content:center}
-.aslot{display:flex;align-items:center;gap:1px;height:30px;min-width:34px;padding:0 4px;border-radius:7px;border:1px solid #ffffff33;background:#ffffff12;color:#fff;font-weight:800;font-size:12px;cursor:pointer}
-.aslot img{height:24px}
+.acol>.abw>.btn,.acol>.btn{cursor:default;pointer-events:none}
+.aslots{display:flex;gap:2px;justify-content:center}
+.aslot{display:flex;align-items:center;gap:1px;height:30px;min-width:28px;padding:0 2px;border-radius:7px;border:1px solid #ffffff33;background:#ffffff12;color:#fff;font-weight:800;font-size:12px;cursor:pointer}
+.aslot img{height:22px}
 .aslot:hover:not(:disabled){background:#f4d27a33;border-color:#f4d27a}
 .aslot:disabled{opacity:.28;cursor:default}
 .tokpick button{background:none;border:2px solid transparent;border-radius:50%;padding:0;width:36px;height:36px}
@@ -2279,7 +2287,7 @@ function renderBoard(){
       const [x0,y0,x1,y1]=TRACK.arenaBox[a][side];
       let imgs='';
       if (side==='F') for(let i=0;i<S.arenas[a].F;i++) imgs+=`<img src="${TOK('foret_meeple_r')}">`;
-      else for (const c of EXPL) for(let i=0;i<S.arenas[a][c];i++) imgs+=`<img src="${TOK(c+'_meeple_r')}">`;
+      else for (const c of EXPL) for(let i=0;i<S.arenas[a][c];i++) imgs+=`<img data-ck="${c}-${i}" src="${TOK(c+'_meeple_r')}">`;
       const isT = fa ? side==='F' : !!T.arenas[a+'|'+side];
       h+=`<div class="arena ${isT?'tgt':''}" data-arena="${a}" data-side="${side}" style="left:${x0/BW*100}%;top:${y0/BH*100}%;width:${(x1-x0)/BW*100}%;height:${(y1-y0)/BH*100}%"></div>`;
       h+=`<div class="arena" data-am="${a}-${side}" style="pointer-events:none;left:${x0/BW*100}%;top:${y0/BH*100}%;width:${(x1-x0)/BW*100}%;height:${(y1-y0)/BH*100}%">${imgs}</div>`;
@@ -2421,10 +2429,9 @@ function renderBar(){
   if (seat==='F'){
     const F=S.forest, done=S.turn.actions>=2;
     h=`<div class="row">${who('F',`Actions ${S.turn.actions}/2`)}
-      <div class="fxrow">${[1,2,3].map(n=>`<button class="fxpile ${UI.fx===n?'sel':''}" data-a="fx" data-n="${n}" ${F.A<n?'disabled':''} title="Force ${n} : ${n} jeton(s) pris en A">${Array.from({length:n},(_,i)=>`<img src="${TOK('foret_r')}" style="bottom:${5+i*8}px">`).join('')}</button>`).join('')}</div>
-      ${Object.entries(FOREST_ACTIONS).map(([k,l])=>{ const bad=n=>done||F.A<n||(k==='mobiliser'&&!S.river.some((r,i)=>r&&TRACK.riverCost[i][0]===n&&(r.k==='pr'||i<pubSlots()))); return acol(abtn('foret_'+k,l,`data-a="fact" data-k="${k}"`,!UI.fx||bad(UI.fx)), fSlots(`data-a="fact" data-k="${k}"`, bad)); }).join('')}
-      ${S.projects.filter(p=>p.side==='F').map(p=>acol(pbtn(p.id,'F',`data-a="pact" data-id="${p.id}"`,done||!UI.fx||F.A<UI.fx), fSlots(`data-a="pact" data-id="${p.id}"`, n=>done||F.A<n))).join('')}
-      ${F.events.map(id=>acol(btn('⚠ '+esc(CARD[id].name),`data-a="fev" data-id="${id}"`,'warn',done||!UI.fx||F.A<UI.fx), fSlots(`data-a="fev" data-id="${id}"`, n=>done||F.A<n))).join('')}
+      ${Object.entries(FOREST_ACTIONS).map(([k,l])=>{ const bad=n=>done||F.A<n||(k==='mobiliser'&&!S.river.some((r,i)=>r&&TRACK.riverCost[i][0]===n&&(r.k==='pr'||i<pubSlots()))); return acol(abtn('foret_'+k,l,`data-k="${k}" tabindex="-1"`,false), fSlots(`data-a="fact" data-k="${k}"`, bad)); }).join('')}
+      ${S.projects.filter(p=>p.side==='F').map(p=>acol(pbtn(p.id,'F',`data-id="${p.id}" tabindex="-1"`,false), fSlots(`data-a="pact" data-id="${p.id}"`, n=>done||F.A<n))).join('')}
+      ${F.events.map(id=>acol(btn('⚠ '+esc(CARD[id].name),`data-id="${id}" tabindex="-1"`,'warn',false), fSlots(`data-a="fev" data-id="${id}"`, n=>done||F.A<n))).join('')}
       <span class="spacer"></span>${backBtn()}${btn('Fin du tour','data-a="endturn"','pri')}</div>`;
     b.innerHTML=h; return;
   }
@@ -2435,15 +2442,15 @@ function renderBar(){
   if (UI.extra){ const v=UI.extra==='or'?2:1;
     b.innerHTML=`<div class="row">${who(seat,`Action bonus (${v}) · 1 ${UI.extra==='or'?'Or':'Pétrole'}`)}${Object.entries(EXPL_ACTIONS).map(([k,l])=>abtn(seat+'_'+k,l,`data-a="xact" data-k="${k}"`)).join('')}<span class="spacer"></span>${btn('Annuler','data-a="xcancel"')}</div>`; return; }
   const canRes=!S.turn.usedRes;
-  const rtoks=[...Array(e.storage.petrole).fill('petrole'),...Array(e.storage.or).fill('or')];
-  const sel=UI.resSel&&e.storage[UI.resSel]?UI.resSel:null;
-  const res = rtoks.length ? `<div class="restok"><div class="tokpick rp">${rtoks.map(k=>`<button data-a="rsel" data-k="${k}" class="${sel===k?'sel':''}" ${canRes?'':'disabled'} title="${k==='or'?'Or : 5 $ ou action ②':'Pétrole : 3 $ ou action ①'}${canRes?'':' (déjà utilisé ce tour)'}"><img src="${TOK(k==='or'?'or_r':'petrole_r')}"></button>`).join('')}</div>
-    ${sel?`<div class="resopt"><button class="btn ropt" data-a="res" data-k="${sel}" data-mode="cash" title="Convertir en argent"><span class="coin"><img src="${TOK('argent_r')}"><b>${sel==='or'?5:3}</b></span><span>Argent</span></button><button class="btn ropt" data-a="res" data-k="${sel}" data-mode="action" title="Action supplémentaire"><img src="${TOK(`${seat}_action_${sel==='or'?'v':'r'}`)}"><span>Action</span></button></div>`:''}</div>` : '';
+  const unused=e.tokens.map((t,i)=>({t,i})).filter(o=>!o.t.used).sort((a,b)=>a.t.v-b.t.v), firstI=unused.length?unused[0].i:null;
+  const stack=`<div class="tokstack" title="Jetons d’action restants">${e.tokens.map((t,i)=>(!t.used||t.used==='bloque')?`<img class="${t.used==='bloque'?'blk':''}" data-tok="${seat}-${i}" src="${TOK(`${seat}_action_${t.v===1?'r':'v'}`)}" ${t.used==='bloque'?'data-tipx="Jeton supprimé pour cette manche par le Dendrobate (carte du Protecteur)."':''}>`:'').join('')||'<small>aucun</small>'}</div>`;
+  const rkinds=['or','petrole'].filter(k=>e.storage[k]);
+  const sale=rkinds.length?`<div class="salebox"><span>Vente</span>${rkinds.map(k=>`<button class="btn sbtn" data-a="res" data-k="${k}" data-mode="cash" ${canRes?'':'disabled'} title="Vendre 1 ${k==='or'?'Or':'Pétrole'} (${e.storage[k]} en stock)${canRes?'':' : déjà utilisé ce tour'}"><img src="${TOK(k==='or'?'or_r':'petrole_r')}">×${e.storage[k]} → ${k==='or'?5:3} $</button>`).join('')}</div>`:'';
+  const rSlots=k=>rkinds.map(r=>({attrs:`data-a="xslot" data-k="${k}" data-r="${r}"`, dis:!canRes||S.block===k||(imp&&imp[0]!==k), tip:`Action supplémentaire avec 1 ${r==='or'?'Or (force 2)':'Pétrole (force 1)'}`, html:`<img src="${TOK(r==='or'?'or_r':'petrole_r')}">`}));
   h=`<div class="row">${who(seat,`Actions ${S.turn.actions}/2${notes?' · '+notes:''}`)}
-    <div class="tokpick">${e.tokens.map((t,i)=>`<button data-a="${t.used==='bloque'?'blk':'tok'}" data-i="${i}" data-tok="${seat}-${i}" class="${UI.tok===i?'sel':''} ${t.used==='bloque'?'blk':''}" ${(t.used&&t.used!=='bloque')||(!canAct&&t.used!=='bloque')?'disabled':''} ${t.used==='bloque'?`data-tipx="Jeton supprimé pour cette manche par le Dendrobate (carte du Protecteur)."`:`title="Jeton ${t.v}"`}><img src="${TOK(`${seat}_action_${t.v===1?'r':'v'}`)}"></button>`).join('')}</div>
-    ${res}
-    ${Object.entries(EXPL_ACTIONS).map(([k,l])=>{ const bad=()=>!canAct||S.block===k||(imp&&imp[0]!==k); return acol(abtn(seat+'_'+k,l,`data-a="eact" data-k="${k}"`,UI.tok===null||bad()), eSlots(seat,`data-a="eact" data-k="${k}"`,bad)); }).join('')}
-    ${S.projects.filter(p=>p.side==='E').map(p=>acol(pbtn(p.id,seat,`data-a="pact" data-id="${p.id}"`,UI.tok===null||!canAct||!!imp), eSlots(seat,`data-a="pact" data-id="${p.id}"`,()=>!canAct||!!imp))).join('')}
+    <div class="tokcol">${stack}${sale}</div>
+    ${Object.entries(EXPL_ACTIONS).map(([k,l])=>{ const bad=()=>!canAct||S.block===k||(imp&&imp[0]!==k); return acol(abtn(seat+'_'+k,l,`data-k="${k}" tabindex="-1"`,false), [...eSlots(seat,`data-a="eact" data-k="${k}"`,bad),...rSlots(k)]); }).join('')}
+    ${S.projects.filter(p=>p.side==='E').map(p=>acol(pbtn(p.id,seat,`data-id="${p.id}" tabindex="-1"`,false), eSlots(seat,`data-a="pact" data-id="${p.id}"`,()=>!canAct||!!imp))).join('')}
     ${endAsk?`<span class="prompt">Actions terminées : joue un Atout depuis ta main ou termine ton tour.</span>`:''}
     <span class="spacer"></span>${backBtn()}${canEnd?btn('Fin du tour','data-a="endturn"','pri'):''}</div>`;
   b.innerHTML=h;
@@ -2550,10 +2557,11 @@ function autoRefill(){ // seule possibilité = piocher un Protecteur → on le f
   if (n){ toast(`Rivière complétée automatiquement (${n} carte${n>1?'s':''} Protecteur).`); resolvePending(); }
 }
 function meepleDiff(){
-  const cur={zones:allZ().filter(id=>Z(id).meeple), ar:Object.fromEntries(ARENAS.map(a=>[a,S.arenas[a].F]))};
+  const cur={zones:allZ().filter(id=>Z(id).meeple), ar:Object.fromEntries(ARENAS.map(a=>[a,S.arenas[a].F])), ex:Object.fromEntries(ARENAS.map(a=>[a,Object.fromEntries(EXPL.map(c=>[c,S.arenas[a][c]||0]))]))};
   if (PREVM){ const added=cur.zones.filter(z=>!PREVM.zones.includes(z)), removed=PREVM.zones.filter(z=>!cur.zones.includes(z));
     added.forEach((z,i)=>{ const from=removed[i]?{zone:removed[i]}:{sel:'#sum-F .shd img'}; ANIM.push({type:'fly',img:TOK('foret_meeple_r'),from,to:{zone:z,hideSel:`.t[data-mz="${z}"]`}}); });
-    ARENAS.forEach(a=>{ for(let k=PREVM.ar[a];k<cur.ar[a];k++) ANIM.push({type:'fly',img:TOK('foret_meeple_r'),from:{sel:'#sum-F .shd img'},to:{sel:`.arena[data-arena="${a}"][data-side="F"]`}}); }); }
+    ARENAS.forEach(a=>{ for(let k=PREVM.ar[a];k<cur.ar[a];k++) ANIM.push({type:'fly',img:TOK('foret_meeple_r'),from:{sel:'#sum-F .shd img'},to:{sel:`.arena[data-arena="${a}"][data-side="F"]`}}); });
+    if (PREVM.ex) ARENAS.forEach(a=>EXPL.forEach(c=>{ for(let k=(PREVM.ex[a]||{})[c]||0;k<cur.ex[a][c];k++) ANIM.push({type:'fly',img:TOK(c+'_meeple_r'),from:{sel:`#sum-${c} .shd`},to:{sel:`.arena[data-arena="${a}"][data-side="ex"]`,hideSel:`[data-am="${a}-ex"] img[data-ck="${c}-${k}"]`}}); })); }
   PREVM=cur;
 }
 function render(){ if (SIM) return;
@@ -2681,6 +2689,7 @@ document.addEventListener('click', ev=>{
     if (k==='res'){ UI.resSel=null; return useResource(a.dataset.k, a.dataset.mode); }
     if (k==='xact'){ const kind=UI.extra; UI.extra=null; return startExplAction(a.dataset.k, kind==='or'?2:1, kind); }
     if (k==='xcancel'){ UI.extra=null; return render(); }
+    if (k==='xslot'){ const r=a.dataset.r; const e=S.expl[cur()]; if(!e.storage[r]||S.turn.usedRes) return; UI.extra=null; return startExplAction(a.dataset.k, r==='or'?2:1, r); }
     if (k==='pact'){ if (a.dataset.i!==undefined) UI.tok=+a.dataset.i; if (a.dataset.n!==undefined) UI.fx=+a.dataset.n; return doPact(a.dataset.id); }
     if (k==='fx'){ UI.fx=+a.dataset.n; return render(); }
     if (k==='fact'){ const X=a.dataset.n!==undefined?+a.dataset.n:UI.fx; UI.fx=null; if(!X) return; return startForestAction(a.dataset.k, X); }
