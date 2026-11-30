@@ -667,7 +667,18 @@ let EXPL = ['orange','bleu'];
 const ANIMAL_INC = 0; // plus de revenus des Animaux (règle du 29/11) : 3 Animaux = 1 PV ; chaque Esprit = −1 $ sur les Atouts
 const NAMES = { F:'le Protecteur', orange:'Orange', bleu:'Bleu', blanc:'Blanc' };
 const CAP = t => t.charAt(0).toUpperCase()+t.slice(1);
-const NAME = s => s==='F' ? 'le Protecteur' : (EXPL.includes(s) ? 'Exploitant '+(EXPL.indexOf(s)+1) : (NAMES[s]||s));
+const ROLE = s => s==='F' ? 'le Protecteur' : (EXPL.includes(s) ? 'Exploitant '+(EXPL.indexOf(s)+1) : (NAMES[s]||s));
+// Nom affiché d'un siège : « Vous », le pseudo en ligne, « IA Exploitant » / « IA Protecteur »
+function PLAYER(s){
+  if (!S||!S.seats||!S.seats.includes(s)) return ROLE(s);
+  const aiE=EXPL.filter(c=>isAI(c));
+  if (isAI(s)) return s==='F' ? 'IA Protecteur' : 'IA Exploitant'+(aiE.length>1?' '+(EXPL.indexOf(s)+1):'');
+  if (typeof NET!=='undefined'&&NET.game){ if (mySeats().includes(s)) return 'Vous'; const n=S.online&&S.online.names&&S.online.names[S.online.seats[s]]; return n||ROLE(s); }
+  if (S.seats.filter(x=>!isAI(x)).length===1) return 'Vous';
+  return s==='F' ? 'Protecteur' : ROLE(s);
+}
+// Dans les phrases du journal : on garde la 3e personne (« Exploitant 1 (vous) gagne… »)
+const NAME = s => { const p=PLAYER(s); return p==='Vous' ? ROLE(s)+' (vous)' : (p==='Protecteur'?'le Protecteur':p); };
 const COLOR = { F:'#3aa43c', orange:'#f39200', bleu:'#36a9e1', blanc:'#8f99a6' };
 /* Carte 3 joueurs (2 camps par Exploitant) / 4 joueurs (1 camp chacun) */
 const LAYOUT = {
@@ -2195,12 +2206,12 @@ function nextPop(){ const o=POPQ.shift(); const el=$('#pop'); if(!o){ POPON=fals
 function objPopup(id, side, gains){
   const half=halfImg(id,side), name=side==='F'?CARD[id].foret:CARD[id].expl;
   popup({cls:'pobj',dur:2300,html:`<div class="ptitle">★ Objectif réalisé ★</div><img class="pcard" src="${CARD[id].img}"><div class="pname">${esc(name)}</div><div class="psub">${side==='F'?'par le Protecteur':'par les Exploitants'}</div>`});
-  const rows=Object.entries(gains).map(([c,v],i)=>`<div class="prow" style="animation-delay:${.35+i*.45}s">${c==='F'?`<img src="img/ico/protecteur.svg" class="plogo"><span>Protecteur</span><b class="pg">Conscience +${v}</b>`:`${factory(c)}<span>${CAP(NAME(c))}</span><b class="pg"><span class="coin"><img src="${TOK('argent_r')}"><b>+${v}</b></span></b>`}</div>`).join('');
+  const rows=Object.entries(gains).map(([c,v],i)=>`<div class="prow" style="animation-delay:${.35+i*.45}s">${c==='F'?`<img src="img/ico/protecteur.svg" class="plogo"><span>${PLAYER('F')}</span><b class="pg">Conscience +${v}</b>`:`${factory(c)}<span>${PLAYER(c)}</span><b class="pg"><span class="coin"><img src="${TOK('argent_r')}"><b>+${v}</b></span></b>`}</div>`).join('');
   popup({cls:'pgain',dur:1600+Object.keys(gains).length*450,html:`<div class="ptitle">Gains</div>${rows}<div class="prow" style="animation-delay:${.35+Object.keys(gains).length*.45}s"><img src="${half}" class="phalf"><span>Nouvelle action débloquée</span></div>`});
 }
 function vpPopup(c, n, why, from, to){
   const sp=Array.from({length:14},(_,i)=>`<i style="--a:${i*360/14}deg;--d:${(i%3)*.08}s"></i>`).join('');
-  popup({cls:'pvp',dur:2600,html:`<div class="vpstar">${sp}<img src="${TOK(c+'_vp_r')}"></div><div class="ptitle">+${n} point de Prestige !</div><div class="pname" style="color:${COLOR[c]}">${CAP(NAME(c))}</div><div class="psub">${esc(why)}</div>`,
+  popup({cls:'pvp',dur:2600,html:`<div class="vpstar">${sp}<img src="${TOK(c+'_vp_r')}"></div><div class="ptitle">+${n} point de Prestige !</div><div class="pname" style="color:${COLOR[c]}">${PLAYER(c)}</div><div class="psub">${esc(why)}</div>`,
     after:()=>{ ANIM.push({type:'fly',img:TOK(c+'_vp_r'),from:{sel:'#pop'},to:{sel:`#sum-${c} .vpsm`}}); runAnims(); setTimeout(()=>runSteps('vp',c,from,to,()=>render()),950); }});
 }
 function doPact(id){ const seat=cur(); snapshot();
@@ -2318,7 +2329,7 @@ function factory(c){ return `<svg viewBox="0 0 512 512" width="40" height="40"><
 function goal(ico,n,max,tip,emo){ return `<span class="goal" data-tipx="${esc(tip)}"><b>${n}/${max}</b>${ico?`<img src="img/ico/${ico}.png">`:`<span class="emo">${emo}</span>`}</span>`; }
 function renderSum(){
   const F=S.forest, c0=cur(), tk=(L)=>`<span class="tk"><img src="${TOK('foret_r')}"><b>${L}</b></span>`;
-  let h=`<div class="sum F ${c0==='F'?'active':''}" id="sum-F"><div class="shd"><img src="img/ico/protecteur.svg"><h3>Protecteur</h3>${S.online?`<span class="pn">${isAI('F')?'🤖 IA':esc(S.online.names[S.online.seats.F]||'')}</span>`:''}</div><div class="lines">
+  let h=`<div class="sum F ${c0==='F'?'active':''}" id="sum-F"><div class="shd"><img src="img/ico/protecteur.svg"><h3>${PLAYER('F')}</h3>${!/Protecteur/.test(PLAYER('F'))?`<span class="pn">Protecteur</span>`:''}</div><div class="lines">
     <div class="cycle">
       <svg viewBox="0 0 210 118" class="cyarr"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#fff"/></marker></defs>
         <path d="M92,36 Q112,16 128,16" marker-end="url(#ah)"/><path d="M160,44 L160,64" marker-end="url(#ah)"/><path d="M134,96 Q108,100 96,82" marker-end="url(#ah)"/></svg>
@@ -2330,7 +2341,7 @@ function renderSum(){
     <div class="frrem" data-tipx="Cartes encore nécessaires pour compléter la Fresque en cours (Mobiliser une carte de ce type)"><img src="img/ico/i_fresque.png" class="frlogo">${frRemaining().map((r,i)=>(i?'<span class="frsep">|</span>':'')+r.map(t=>`<img src="img/ico/${FR_ICO[t]}.png">`).join('')).join('')}</div>
     <div class="ln">${S.firstPlayer==='F'?`<img class="fp" src="${TOK('premier_r')}">`:''}</div></div></div>`;
   for (const c of EXPL){ const e=S.expl[c];
-    h+=`<div class="sum ${c} ${c0===c?'active':''}" id="sum-${c}"><div class="shd">${factory(c)}<h3>Exploitant ${EXPL.indexOf(c)+1}</h3>${S.online?`<span class="pn">${isAI(c)?'🤖 IA':esc(S.online.names[S.online.seats[c]]||'')}</span>`:''}</div><div class="lines">
+    h+=`<div class="sum ${c} ${c0===c?'active':''}" id="sum-${c}"><div class="shd">${factory(c)}<h3>${PLAYER(c)}</h3>${!/Exploitant/.test(PLAYER(c))?`<span class="pn">${ROLE(c)}</span>`:''}</div><div class="lines">
       <div class="ln"><div class="chip big c-money" title="Argent"><img src="${TOK('argent_r')}">${e.money} $</div></div>
       <div class="ln"><div class="chip c-bois" title="Bois en stockage (max 2)" style="opacity:${e.storage.forest?1:.45}"><img src="${TOK('foret_r')}">${e.storage.forest}</div>
         <div class="chip c-petrole" title="Pétrole" style="opacity:${e.storage.petrole?1:.45}"><img src="${TOK('petrole_r')}">${e.storage.petrole}</div>
@@ -2376,7 +2387,7 @@ function fSlots(attrs, disFn){ return [1,2,3].map(n=>({attrs:`${attrs} data-n="$
 function pbtn(id,seat,attrs,dis){ const col=COLOR[seat==='F'?'F':seat]; return `<button class="btn abtn pbtn" style="--pc:${col}" ${attrs} ${dis?'disabled':''} title="${esc(seat==='F'?OBJ[id].actF.lbl:OBJ[id].actE.lbl)}"><img src="${halfImg(id,seat==='F'?'F':'E')}"><span>Projet</span></button>`; }
 function btn(lbl,attrs,cls='',dis=false,title=''){ return `<button class="btn ${cls}" ${attrs} ${dis?'disabled':''} title="${esc(title)}">${lbl}</button>`; }
 
-function who(seat, sub){ const m=(seat!=='F'&&S.expl[seat])?`<span class="whom"><img src="${TOK('argent_r')}">${S.expl[seat].money} $</span>`:(seat==='F'?`<span class="whom wf"><span class="tk"><img src="${TOK('foret_r')}"><b>A</b></span>${S.forest.A}</span>`:''); return `<div class="whoc"><span class="who" style="color:${COLOR[seat]}">${isAI(seat)?'🤖 ':''}${seat==='F'?'Protecteur':NAME(seat)}</span>${S.online&&!isAI(seat)?`<span class="pn">${esc(S.online.names[S.online.seats[seat]]||'')}</span>`:''}${m}${sub?`<span class="whos">${sub}</span>`:''}</div>`; }
+function who(seat, sub){ const m=(seat!=='F'&&S.expl[seat])?`<span class="whom"><img src="${TOK('argent_r')}">${S.expl[seat].money} $</span>`:(seat==='F'?`<span class="whom wf"><span class="tk"><img src="${TOK('foret_r')}"><b>A</b></span>${S.forest.A}</span>`:''); return `<div class="whoc"><span class="who" style="color:${COLOR[seat]}">${isAI(seat)?'🤖 ':''}${PLAYER(seat)}</span>${m}${sub?`<span class="whos">${sub}</span>`:''}</div>`; }
 function tbtns(T){ return T.buttons.map((o,i)=>o.harv?`<button class="btn harv" data-a="tb" data-i="${i}" title="${esc(o.lbl)}"><span class="toks">${o.harv.imgs.map(src=>`<img src="${src}">`).join('')}</span><span class="arrow">→</span><span class="coin"><img src="${TOK('argent_r')}"><b>+${o.harv.gain}</b></span></button>`
   :o.img?`<button class="btn tokbtn ${o.sel?'sel':''}" data-a="tb" data-i="${i}" data-k="${o.img.split('_')[1]}" ${o.dis||!o.fn?'disabled':''} title="${esc(o.tip||'')}"><img src="${o.img}">${esc(o.lbl)}</button>`
   :btn(esc(o.lbl),`data-a="tb" data-i="${i}"`,o.sel?'sel':'',o.dis||!o.fn,o.why||'')).join(''); }
@@ -2459,7 +2470,7 @@ function renderHand(){
   const el=$('#handPanel'), pd=S.pending[0], disc=pd&&pd.type==='discardAt', seat0=disc?pd.c:(pd&&pd.type==='discardEnq'?'F':cur()), seat=(NET.game&&!mySeats().includes(seat0))?(mySeats()[0]||seat0):(!NET.game&&isAI(seat0)&&S.seats.some(x=>!isAI(x)))?S.seats.find(x=>!isAI(x)):seat0;
   if (!seat||S.over){ el.style.display='none'; return; }
   el.style.display=''; el.style.borderTop=`4px solid ${COLOR[seat]}`;
-  let h=`<h2 style="color:${COLOR[seat]}">${seat==='F'?'Enquêtes en main':'Main de '+NAME(seat)}</h2><div class="hand side-hand">`;
+  let h=`<h2 style="color:${COLOR[seat]}">${seat==='F'?(PLAYER('F')==='Vous'?'Vos Enquêtes':'Enquêtes en main'):(PLAYER(seat)==='Vous'?'Votre main':'Main de '+PLAYER(seat))}</h2><div class="hand side-hand">`;
   if (seat==='F'){
     const dE=pd&&pd.type==='discardEnq';
     h+=S.forest.hand.map(id=>dE?`<div class="hslot ${(UI.discSel||[]).includes(id)?'dsel':''}" data-disc="${id}">${cardHTML(CARD[id].img,'',CARD[id].name,false)}</div>`:cardHTML(CARD[id].img,'',CARD[id].name)).join('')||'<span class="note">Aucune Enquête.</span>';
@@ -2534,7 +2545,7 @@ function renderPlayers(){
   }
   $('#players').innerHTML=h;
 }
-function renderView(){ $('#viewSeg').innerHTML=S.seats.map(k=>[k,k==='F'?'Protecteur':NAME(k).replace('Exploitant ','Exploitant ')]).map(([k,l])=>`<button class="${VIEW===k?'on':''}" data-view="${k}"><span class="dot" style="background:${COLOR[k]}"></span>${l}</button>`).join(''); $('#manLbl').textContent=MANUAL?'on':'off'; $('#bUndo').disabled=!UNDO.length; }
+function renderView(){ $('#viewSeg').innerHTML=S.seats.map(k=>[k,PLAYER(k)]).map(([k,l])=>`<button class="${VIEW===k?'on':''}" data-view="${k}"><span class="dot" style="background:${COLOR[k]}"></span>${l}</button>`).join(''); $('#manLbl').textContent=MANUAL?'on':'off'; $('#bUndo').disabled=!UNDO.length; }
 function turnDone(){
   if (S.over||!S.turn||UI.flow||UI.ask||UI.extra||S.pending.length) return false;
   const seat=cur();
@@ -2603,11 +2614,11 @@ function showEnd(){
   const o=S.over, g=S.gs||{}, seats=['F',...EXPL], G=(c,cat)=>(g[c]&&g[c][cat])||{};
   const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
   const list=(o,f,n=4)=>{ const e=Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n); return e.length?e.map(([k,v])=>f(k,v)).join('<br>'):'<small>—</small>'; };
-  const hd=c=>`<th class="${o.winner===c?'win':''}">${o.winner===c?'🏆 ':''}${c==='F'?'🌳 Protecteur':CAP(NAME(c))}</th>`;
+  const hd=c=>`<th class="${o.winner===c?'win':''}">${o.winner===c?'🏆 ':''}${c==='F'?'🌳 ':''}${PLAYER(c)}<br><small>${c==='F'?'Protecteur':ROLE(c)}</small></th>`;
   const row=(k,f)=>`<tr><td class="k">${k}</td>${seats.map(c=>`<td>${f(c)}</td>`).join('')}</tr>`;
   const F=S.forest, nAct=c=>sum(G(c,'act'));
   const mon=(c,sg)=>Object.fromEntries(Object.entries(G(c,'money')).filter(([k])=>k[0]===sg).map(([k,v])=>[k.slice(1),v]));
-  const title=o.winner==='F'?'🌳 Le Protecteur a gagné !':`🏆 ${CAP(NAME(o.winner))} a gagné !`;
+  const title=PLAYER(o.winner)==='Vous'?'🏆 Vous avez gagné !':(o.winner==='F'?`🌳 ${PLAYER('F')==='Protecteur'?'Le Protecteur':PLAYER('F')} a gagné !`:`🏆 ${PLAYER(o.winner)} a gagné !`);
   const prods=c=>occupied(c).filter(id=>Z(id).piece.type==='prod').length;
   const html=`<h2>${title}</h2><div class="why">${esc(o.why)} · ${S.round} manche${S.round>1?'s':''} · Conscience ${S.conscience}/12</div>
   <table><tr><th></th>${seats.map(hd).join('')}</tr>
