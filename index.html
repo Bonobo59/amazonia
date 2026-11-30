@@ -629,6 +629,22 @@ body.mob .sbox{padding:10px}
 body.mob .sbox h1{font-size:44px}
 body.mob .startm{align-items:flex-start;overflow:auto}
 
+
+/* tour par tour */
+.lseg{display:flex;gap:8px;margin:0 0 12px}.lseg .btn{flex:none;font-size:16px;padding:8px 16px}.lseg .btn.on{background:#3f8f3a;color:#fff;border-color:#24561f}
+.asbadge{background:#b3402a!important;color:#fff!important;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px}
+.aslist{display:flex;flex-direction:column;gap:8px}
+.asrow{display:flex;align-items:center;gap:10px;background:#fffaf0;border:2px solid #c9b083;border-radius:12px;padding:8px 12px}
+.asrow.myturn{border-color:#b3402a;box-shadow:0 0 0 3px #b3402a33}
+.asm{display:flex;flex-direction:column;flex:1;line-height:1.3;gap:2px}.asm b{font-family:'Bree Serif',serif;font-weight:400;font-size:17px}.asm small{color:#9a7a55;font-weight:700;font-size:12px}
+.asm .ldots{display:inline-flex;vertical-align:middle;margin-left:6px}.asmy{color:#b3402a}
+.asrow .lsb{flex-wrap:wrap;justify-content:flex-end}
+.asx{margin:0;color:#7a5a3a;font-size:14px}.ascreate{flex-wrap:wrap;align-items:center;gap:10px}.ascreate label{font-weight:800;display:flex;align-items:center;gap:6px}
+.asnotif{align-items:center;gap:8px;font-weight:700}
+#asbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:960;background:#2a1a0e;color:#fff3d6;border:2px solid #d4a017;padding:8px 10px 8px 16px;border-radius:24px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 18px #000a;font-size:15px;max-width:94vw}
+#asbar .ast{max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f4d27a}
+#asbar button{background:#f3e6c8;color:#4a2f1d;border:2px solid #6b4423;border-radius:999px;padding:4px 10px;font-weight:800;cursor:pointer;font-family:Nunito,sans-serif}
+body.mob #asbar{bottom:6px;font-size:12px;padding:4px 6px 4px 10px;gap:6px}body.mob #asbar .ast{max-width:30vw}
 </style>
 </head>
 <body>
@@ -847,7 +863,7 @@ function newGame(nb){ if (typeof UI!=="undefined"&&UI) UI.endShown=false; FPEND=
   log('Nouvelle partie : mise en place effectuée (3 joueurs).', true);
 }
 
-function log(t, h){ S.log.push({t,h:!!h}); if(S.log.length>200) S.log.shift(); }
+function log(t, h){ S.logN=(S.logN||0)+1; S.log.push({t,h:!!h}); if(S.log.length>200) S.log.shift(); }
 let TURNSNAP=null;
 function markInfo(){ UI.needSnap=true; }
 function takeCheckpoint(){ if (UI.needSnap && !S.pending.length && !UI.flow && !UI.ask && !UI.extra){ TURNSNAP=JSON.stringify(S); UNDO=[]; UI.needSnap=false; } }
@@ -1393,7 +1409,7 @@ function matchPattern(cells){ // cells : [[q,r,pred], ...] → liste d'ids ou nu
       if (ok) return ids; } }
   return null;
 }
-const pM = id => Z(id).meeple, pP = id => isProd(id), pE = id => isEmpty(id);
+const pM = id => Z(id).meeple, pP = id => { const p=Z(id).piece; return !!(p&&(p.type==='prod'||p.type==='base')); }, pE = id => isEmpty(id); // camp de base = jeton Exploitant dans les motifs
 const pK = k => id => prodOf(id,k), pBase = id => { const p=Z(id).piece; return !!(p&&p.type==='base'); };
 const SHAPE = {
   line:  [[0,0],[1,-1],[2,-2]],                    // Surveillance / Piste : 3 en ligne droite
@@ -2078,7 +2094,7 @@ function aiStep(){
   if (SIM||!S||S.over) return;
   const who=aiWho(); if (!isAI(who)) return;
   if (POPON || UI.autoEnd){ return aiSchedule(); }
-  AIBUSY=true; AISEAT=who;
+  AIBUSY=true; AISEAT=who; NET.dirty=true;
   try {
     const pd=S.pending[0];
     if (pd) aiPending(pd);
@@ -2104,7 +2120,7 @@ function fbDB(){
     on(p,cb,lim){ let q=db.ref(p); if(lim) q=q.orderByKey().limitToLast(lim); const h=s=>cb(s.val()); q.on('value',h,fbErr); return ()=>q.off('value',h); },
     onDisc(p){ try{ db.ref(p).onDisconnect().remove(); }catch(e){} },
     claim(p,uid){ return db.ref(p).transaction(v=>v?undefined:uid).then(r=>r.committed); },
-    get:p=>db.ref(p).once('value').then(x=>x.val()), tx:(p,fn)=>db.ref(p).transaction(fn).then(r=>r.snapshot.val()).catch(e=>console.warn('brain',e)) };
+    get:p=>db.ref(p).once('value').then(x=>x.val()), range:(p,a,b)=>db.ref(p).orderByKey().startAt(a).endAt(b).once('value').then(x=>x.val()), tx:(p,fn)=>db.ref(p).transaction(fn).then(r=>r.snapshot.val()).catch(e=>console.warn('brain',e)) };
 }
 function fbErr(e){ console.error('Firebase',e); NET.err='Firebase refuse l’accès ('+((e&&(e.code||e.message))||e)+'). Vérifie les règles de la base (bloc "am") puis recharge la page.'; lobbyRender(); }
 function fakeDB(){ // tests hors ligne : base partagée entre onglets (localStorage)
@@ -2125,14 +2141,14 @@ function fakeDB(){ // tests hors ligne : base partagée entre onglets (localStor
     on(p,cb,lim){ const s={p,cb,lim,last:undefined}; subs.push(s); notify(); return ()=>{ const i=subs.indexOf(s); if(i>=0) subs.splice(i,1); }; },
     onDisc(p){ discs.push(p); },
     claim(p,u){ const tr=read(); if(get(tr,p)) return Promise.resolve(false); put(tr,p,u); write(tr); return Promise.resolve(true); },
-    get:p=>Promise.resolve(JSON.parse(JSON.stringify(get(read(),p)??null))), tx(p,fn){ const tr=read(); const v=fn(JSON.parse(JSON.stringify(get(tr,p)??null))); if(v!==undefined){ put(tr,p,v); write(tr); } return Promise.resolve(v); } };
+    get:p=>Promise.resolve(JSON.parse(JSON.stringify(get(read(),p)??null))), range:(p,a,b)=>{ const v=get(read(),p)||{}, o={}; Object.keys(v).sort().filter(k=>k>=a&&k<=b).forEach(k=>o[k]=v[k]); return Promise.resolve(JSON.parse(JSON.stringify(o))); }, tx(p,fn){ const tr=read(); const v=fn(JSON.parse(JSON.stringify(get(tr,p)??null))); if(v!==undefined){ put(tr,p,v); write(tr); } return Promise.resolve(v); } };
 }
-const NET={ on:false, db:null, uid:null, tid:null, table:null, tables:{}, players:{}, chat:{}, invites:{}, game:false, v:0, lastJs:'', unsub:[], gunsub:null, err:'' };
+const NET={ dirty:false, animSent:0, lastLogN:0, lplay:(()=>{ try{ return localStorage.getItem('am_lplay')||'live'; }catch(e){ return 'live'; } })(), on:false, db:null, uid:null, tid:null, table:null, tables:{}, players:{}, chat:{}, invites:{}, game:false, v:0, lastJs:'', unsub:[], gunsub:null, err:'' };
 const myName = () => { const x=document.getElementById('lName'); const v=x&&x.value.trim(); if (v){ try{ if(localStorage.getItem('am_name')!==v) localStorage.setItem('am_name',v.slice(0,18)); }catch(e){} return v.slice(0,18); } try{ return localStorage.getItem('am_name')||''; }catch(e){ return ''; } };
-const mySeats = () => (S&&S.online) ? Object.keys(S.online.seats).filter(k=>S.online.seats[k]===NET.uid) : [];
-const iAmHost = () => !!(S&&S.online&&S.online.host===NET.uid);
-function ctrlUid(){ const who=aiWho(); if(!who||!S.online) return null; const o=S.online.seats[who]; return o==='ai'?S.online.host:o; }
-const amCtrl = () => !NET.game || ctrlUid()===NET.uid;
+const mySeats = () => (S&&S.online) ? Object.keys(S.online.seats).filter(k=>S.online.seats[k]===ME()) : [];
+const iAmHost = () => !!(S&&S.online&&(S.online.async?NET.dirty:S.online.host===NET.uid));
+function ctrlUid(){ const who=aiWho(); if(!who||!S.online) return null; const o=S.online.seats[who]; return o==='ai'?(S.online.async?(AS.lock?ME():'lock'):S.online.host):o; }
+const amCtrl = () => !NET.game || (!(AS.on&&(AS.busy||AS.cur>AS.seen||!S)) && ctrlUid()===ME());
 function netStart(){
   if (NET.on) return showLobby();
   try { NET.db = /fbfake/.test(location.hash) ? fakeDB() : fbDB(); }
@@ -2144,6 +2160,8 @@ function netStart(){
     NET.unsub.push(NET.db.on(`${R}/tables`,v=>{ NET.tables=v||{}; netTableWatch(); lobbyRender(); }));
     NET.unsub.push(NET.db.on(`${R}/chat`,v=>{ NET.chat=v||{}; lobbyRender(); },40));
     NET.unsub.push(NET.db.on(`${R}/invites/${uid}`,v=>{ NET.invites=v||{}; lobbyRender(); }));
+    NET.unsub.push(NET.db.on(`${R}/asopen`,v=>{ AS.open=v||{}; lobbyRender(); }));
+    asRefreshList(true);
     lobbyRender();
   }).catch(e=>{ NET.err='Connexion refusée par Firebase ('+(e&&e.code||e)+').'; lobbyRender(); });
 }
@@ -2208,17 +2226,263 @@ function netWatchGame(tid){
     NET.v=val.v; NET.lastJs=val.s;
     const keep = UI.flow && S && S.online && mySeats().includes(UI.flow.owner) ? UI.flow : null;
     const first=!S||!S.online||S.online.tid!==tid;
-    S=JSON.parse(val.s); UI={tok:null,flow:keep}; UNDO=[];
+    S=JSON.parse(val.s); UI={tok:null,flow:keep}; UNDO=[]; NET.animSent=0; if(!first) try{ ANIM=val.a?JSON.parse(val.a):[]; }catch(e){}
     if (first) enterGame(); else render();
   });
 }
 function enterGame(){ hideLobby(); STARTED=true; netPresence('game'); VIEW=mySeats()[0]||VIEW; render(); }
 function netPush(){
   if (!NET.game||!S||!S.online||SIM||FAST) return;
+  if (S.online.async){ if (!AS.on||AS.busy||!NET.dirty) return; const js=JSON.stringify(S); if (js===NET.lastJs) return; NET.lastJs=js; asPush(js); return; }
   const js=JSON.stringify(S); if (js===NET.lastJs) return;
-  NET.lastJs=js; NET.v++; NET.db.set(`${R}/games/${S.online.tid}`,{v:NET.v,by:NET.uid,s:js,ts:Date.now()});
+  const an=(typeof ANIM!=='undefined'?ANIM.slice(NET.animSent||0):[]).filter(a=>!a.md&&a.type!=='tokup'); NET.animSent=ANIM.length;
+  NET.lastJs=js; NET.v++; NET.db.set(`${R}/games/${S.online.tid}`,{v:NET.v,by:NET.uid,s:js,a:an.length?JSON.stringify(an):'',ts:Date.now()});
 }
 function netQuit(){ if (NET.gunsub){ NET.gunsub(); NET.gunsub=null; } NET.game=false; if (NET.tid){ const t=NET.tables[NET.tid]; if(t&&t.host===NET.uid) NET.db.remove(`${R}/games/${NET.tid}`); leaveTable(); } }
+
+/* =========================================================
+   TOUR PAR TOUR (comme Zheroes) — parties enregistrées dans Firebase
+   am/as/<gid>/meta : table (places, noms, statut, qui doit jouer)
+   am/as/<gid>/cur  : dernier état {seq,s}
+   am/as/<gid>/log/<seq> : chaque étape {s,a,t,by,at} → on rejoue celles qu'on n'a pas vues
+   am/as/<gid>/seen/<pid> : dernière étape vue par chaque joueur (sur tous ses appareils)
+   am/as/<gid>/lock : l'appareil qui fait jouer les IA
+   am/asopen/<gid> : tables ouvertes visibles dans le lobby
+   ========================================================= */
+const AS={on:false,gid:'',meta:null,seq:0,seen:0,cur:0,fetching:false,queue:[],busy:false,replay:null,skip:false,fast:false,lock:false,locking:false,subs:[],tick:null,list:{},open:{},listAt:0,seenPushed:0};
+const ASP=g=>`${R}/as/${g}`, ASLOG=600, pad8=n=>String(n).padStart(8,'0');
+const FBFAKE=/fbfake/.test(location.hash);
+function asStore(){ return FBFAKE?sessionStorage:localStorage; }
+function asPid(){ try{ const st=asStore(); let p=st.getItem('am_pid'); if(!p){ p='p'+Math.random().toString(36).slice(2,12); st.setItem('am_pid',p); } return p; }catch(e){ return 'p-anon'; } }
+const ME=()=>AS.on?asPid():NET.uid;
+function asMine(){ try{ return JSON.parse(asStore().getItem('am_as_games')||'[]'); }catch(e){ return []; } }
+function asMineSet(a){ try{ asStore().setItem('am_as_games',JSON.stringify(a.slice(-30))); }catch(e){} }
+function asAddMine(g){ const a=asMine().filter(x=>x!==g); a.push(g); asMineSet(a); }
+function asDelMine(g){ asMineSet(asMine().filter(x=>x!==g)); delete AS.list[g]; try{ asStore().removeItem('am_as_S_'+g); }catch(e){} }
+function asSaveLocal(){ if(!AS.on||!S) return; try{ asStore().setItem('am_as_S_'+AS.gid,JSON.stringify({seq:AS.seen,S})); }catch(e){} }
+function asLoadLocal(g){ try{ return JSON.parse(asStore().getItem('am_as_S_'+g)||'null'); }catch(e){ return null; } }
+const asSeatsOf=(m,pid)=>Object.keys((m&&m.seats)||{}).filter(k=>m.seats[k]===pid);
+const asNameOf=(m,s)=>{ const v=m&&m.seats&&m.seats[s]; return v==='ai'?(s==='F'?'IA Protecteur':'IA'):v?String((m.names||{})[v]||'Joueur'):'Place libre'; };
+const asRole=(m,s)=>s==='F'?'Protecteur':'Exploitant '+(seatsFor(m.nb).indexOf(s));
+function asAgo(t){ const d=(Date.now()-(t||0))/60000; return d<1?'à l’instant':d<60?`il y a ${Math.round(d)} min`:d<1440?`il y a ${Math.round(d/60)} h`:`il y a ${Math.round(d/1440)} j`; }
+const asSleep=ms=>new Promise(r=>_setTimeout(r,ms));
+
+/* ---------- tables ---------- */
+function asCreate(nb, role){
+  if (!myName()) return toast('Choisis d’abord un pseudo.');
+  const me=asPid(), gid=Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,6), at=Date.now();
+  const seats=Object.fromEntries(seatsFor(nb).map(x=>[x,''])); seats[role==='E'?'orange':'F']=me;
+  const meta={gid,nb,seats,names:{[me]:myName()},host:me,status:'open',at,upd:at,v:1};
+  NET.db.set(ASP(gid)+'/meta',meta).then(()=>{ NET.db.set(`${R}/asopen/${gid}`,{gid,name:myName(),nb,n:1,at});
+    asAddMine(gid); AS.list[gid]=meta; toast('Table créée : la partie démarre dès qu’elle est complète.'); lobbyRender(); });
+}
+async function asJoin(gid, seat){
+  if (!myName()) return toast('Choisis d’abord un pseudo.');
+  const me=asPid(), name=myName();
+  const v=await NET.db.tx(ASP(gid)+'/meta',m=>{ if(m==null) return m; if(m.status!=='open'||!m.seats||m.seats[seat]!==''||Object.values(m.seats).includes(me)) return; 
+    m.seats[seat]=me; m.names=Object.assign({},m.names,{[me]:name}); m.upd=Date.now(); if(!Object.values(m.seats).some(x=>!x)) m.status='starting'; return m; });
+  if (!v||!v.seats||v.seats[seat]!==me) return toast('Cette place n’est plus disponible.');
+  asAddMine(gid); AS.list[gid]=v;
+  const n=Object.values(v.seats).filter(Boolean).length;
+  if (v.status==='starting'){ NET.db.remove(`${R}/asopen/${gid}`); return asStartGame(v); }
+  NET.db.update(`${R}/asopen/${gid}`,{n}); toast('Inscrit ! La partie démarre dès que la table est complète.'); lobbyRender();
+}
+async function asFill(gid){ // l'hôte complète avec des IA et lance
+  const me=asPid();
+  const v=await NET.db.tx(ASP(gid)+'/meta',m=>{ if(m==null) return m; if(m.status!=='open'||m.host!==me) return; for(const k in m.seats) if(!m.seats[k]) m.seats[k]='ai'; m.status='starting'; m.upd=Date.now(); return m; });
+  if (!v||v.status!=='starting') return toast('Impossible de lancer cette table.');
+  NET.db.remove(`${R}/asopen/${gid}`); asStartGame(v);
+}
+async function asCancel(gid){ const m=AS.list[gid]||await NET.db.get(ASP(gid)+'/meta'); const me=asPid();
+  if (m&&m.status==='open'){ if(m.host===me){ NET.db.remove(ASP(gid)); NET.db.remove(`${R}/asopen/${gid}`); }
+    else { const s=asSeatsOf(m,me)[0]; if(s){ await NET.db.tx(ASP(gid)+'/meta',x=>{ if(!x||x.status!=='open') return; x.seats[s]=''; return x; }); NET.db.update(`${R}/asopen/${gid}`,{n:Object.values(m.seats).filter(Boolean).length-1}); } } }
+  asDelMine(gid); lobbyRender(); }
+async function asStartGame(m){
+  if (!await asOpen(m.gid,true)) return;
+  UNDO=[]; TURNSNAP=null; newGame(m.nb);
+  S.ai=Object.fromEntries(S.seats.map(x=>[x,m.seats[x]==='ai'])); aiAssign();
+  S.online={tid:m.gid, async:true, host:m.host, seats:{...m.seats}, names:{...m.names}};
+  AS.seen=AS.cur=0; NET.lastJs=''; NET.dirty=true; NET.lastLogN=0;
+  AS.entered=true; enterGame(); toast('La partie commence !');
+}
+
+/* ---------- ouvrir une partie et rattraper les coups loupés ---------- */
+async function asOpen(gid, starting){
+  if (!NET.db||!NET.uid){ toast('Connexion au lobby…'); return false; }
+  const m=await NET.db.get(ASP(gid)+'/meta');
+  if (!m){ toast('Partie introuvable.'); asDelMine(gid); lobbyRender(); return false; }
+  if (!asSeatsOf(m,asPid()).length){ toast('Tu n’es pas inscrit à cette partie.'); return false; }
+  asClose(false);
+  Object.assign(AS,{on:true,gid,meta:m,seq:0,seen:0,cur:0,fetching:false,queue:[],busy:false,replay:null,skip:false,fast:false,lock:false,locking:false,seenPushed:0});
+  NET.game=true; NET.tid=null; NET.dirty=false; NET.lastJs=''; NET.animSent=0; S=null; UI={tok:null,flow:null};
+  if (!starting){
+    const srv=(await NET.db.get(ASP(gid)+'/seen/'+asPid()))||0, loc=asLoadLocal(gid);
+    if (loc&&loc.S&&(loc.seq||0)>=srv){ S=loc.S; AS.seen=loc.seq||0; }
+    else if (srv){ const e=await NET.db.get(ASP(gid)+'/log/'+pad8(srv)); if(e){ S=JSON.parse(e.s); AS.seen=srv; } }
+    if (S){ NET.lastJs=JSON.stringify(S); NET.lastLogN=S.logN||0; }
+    AS.seenPushed=AS.seen;
+  }
+  AS.entered=false; asBar();
+  if (S){ AS.entered=true; enterGame(); } else toast('Chargement de la partie…');
+  AS.subs.push(NET.db.on(ASP(gid)+'/cur/seq',q=>{ AS.cur=Math.max(AS.cur,q||0); if(AS.cur>AS.seen) asFetch(); }));
+  AS.subs.push(NET.db.on(ASP(gid)+'/meta',x=>{ if(x){ AS.meta=x; AS.list[gid]=x; } }));
+  clearInterval(AS.tick); AS.tick=setInterval(asTick,1500);
+  return true;
+}
+async function asFetch(){
+  if (!AS.on||AS.fetching) return; AS.fetching=true;
+  try{
+    while (AS.on&&AS.seen+AS.queue.length<AS.cur){
+      const from=AS.seen+AS.queue.length+1;
+      if (!S&&!AS.queue.length&&from>1){ // aucune copie : on part de l'état courant
+        const c=await NET.db.get(ASP(AS.gid)+'/cur'); if(!c) break; AS.queue.push({seq:c.seq,s:c.s,a:null,t:null,base:true}); continue; }
+      if (AS.cur-from>ASLOG-5){ const c=await NET.db.get(ASP(AS.gid)+'/cur'); if(!c) break; AS.queue=[{seq:c.seq,s:c.s,a:null,t:null,base:true}]; toast('Beaucoup de coups ont été joués : on reprend à l’état actuel.'); continue; }
+      const L=await NET.db.range(ASP(AS.gid)+'/log',pad8(from),pad8(Math.min(AS.cur,from+80)));
+      const ks=Object.keys(L||{}).sort(); if(!ks.length){ const c=await NET.db.get(ASP(AS.gid)+'/cur'); if(!c) break; AS.queue.push({seq:c.seq,s:c.s,a:null,t:null,base:true}); continue; }
+      ks.forEach(k=>{ const e=L[k]; AS.queue.push({seq:+k,s:e.s,a:e.a?JSON.parse(e.a):null,t:e.t?JSON.parse(e.t):null,by:e.by}); });
+    }
+  } catch(e){ console.warn('asFetch',e); } finally { AS.fetching=false; }
+  if (AS.queue.length) asPlay();
+}
+async function asPlay(){
+  if (AS.busy) return; AS.busy=true;
+  const real=AS.queue.filter(e=>!e.base&&e.by!==asPid()).length;
+  if (real>=2 && S) { AS.replay={i:0,n:real}; AS.skip=false; AS.fast=false; }
+  try{
+    while (AS.queue.length){
+      const e=AS.queue.shift(); if(e.seq<=AS.seen&&!e.base) continue;
+      const last=!AS.queue.length;
+      if (AS.skip&&!last) continue;
+      const show=!e.base&&!AS.skip&&e.by!==asPid();
+      if (AS.replay&&!e.base&&e.by!==asPid()) AS.replay.i++;
+      asApply(e, show);
+      if (show){ const big=(e.a&&e.a.length)||(e.t&&e.t.length); await asSleep(!AS.replay?(big?900:60):big?(AS.fast?650:1500):(AS.fast?60:150)); }
+    }
+  } finally {
+    AS.busy=false; AS.replay=null; AS.skip=false; asBar(); asSeenPush(true);
+    if (AS.on&&S) render();
+    if (AS.cur>AS.seen) asFetch();
+  }
+}
+function asApply(e, anim){
+  S=JSON.parse(e.s); UI={tok:null,flow:null,endShown:!!(S.over&&AS.queue.length)}; UNDO=[]; NET.lastJs=e.s; NET.dirty=false; NET.lastLogN=S.logN||0;
+  AS.seen=Math.max(AS.seen,e.seq); if(e.base) AS.seen=e.seq;
+  if (!S.online) S.online={tid:AS.gid,async:true,seats:{...AS.meta.seats},names:{...AS.meta.names},host:AS.meta.host};
+  if (!anim) PREVM=null;
+  ANIM=anim&&e.a?e.a.slice():[];
+  if (anim&&AS.replay) asBar(e);
+  if (!AS.entered){ AS.entered=true; enterGame(); } else render();
+  asSaveLocal();
+}
+function asSeenPush(force){ if(!AS.on) return; if(!force&&AS.seen-AS.seenPushed<8) return; if(AS.seen<=AS.seenPushed) return; AS.seenPushed=AS.seen; NET.db.set(ASP(AS.gid)+'/seen/'+asPid(),AS.seen); }
+
+/* ---------- barre de rattrapage ---------- */
+function asBar(e){
+  let b=document.getElementById('asbar');
+  if (!AS.on||!AS.replay){ if(b) b.remove(); return; }
+  if (!b){ b=document.createElement('div'); b.id='asbar'; document.body.appendChild(b); }
+  const R=AS.replay, line=e&&e.t&&e.t.length?e.t[e.t.length-1]:'', who=e&&e.by?(()=>{ const s=asSeatsOf(AS.meta,e.by)[0]; return s?PLAYER(s):''; })():'';
+  b.innerHTML=`<span class="asl">⏪ <b>Ce que tu as loupé</b> · ${R.i}/${R.n}</span>${line?`<span class="ast">${esc(line.replace(/<[^>]+>/g,''))}</span>`:(b.querySelector('.ast')?b.querySelector('.ast').outerHTML:'')}<button data-asr="fast">${AS.fast?'▶ Normal':'⏩ Plus vite'}</button><button data-asr="skip">⏭ Passer</button>`;
+}
+document.addEventListener('click',ev=>{ const b=ev.target.closest('[data-asr]'); if(!b) return; ev.stopPropagation();
+  if (b.dataset.asr==='skip'){ AS.skip=true; } else { AS.fast=!AS.fast; asBar(); } },true);
+
+/* ---------- qui contrôle, verrou des IA, envoi des coups ---------- */
+function asNeed(){ const w=S&&!S.over?aiWho():null, need={}; if(w){ if(S.online.seats[w]==='ai') need.ai=true; else need[w]=true; } return need; }
+function asPush(js){
+  const seq=Math.max(AS.seen,AS.cur)+1, now=Date.now();
+  const n=(S.logN||0)-(NET.lastLogN||0), lines=n>0?S.log.slice(-Math.min(n,S.log.length)).map(l=>l.t):[];
+  const anims=(typeof ANIM!=='undefined'?ANIM.slice(NET.animSent||0):[]).filter(a=>!a.md&&a.type!=='tokup'); NET.animSent=ANIM.length; NET.lastLogN=S.logN||0;
+  const up={}; up['log/'+pad8(seq)]={s:js,a:anims.length?JSON.stringify(anims):'',t:lines.length?JSON.stringify(lines):'',by:asPid(),at:now};
+  if (seq>ASLOG) up['log/'+pad8(seq-ASLOG)]=null;
+  up.cur={seq,s:js}; up['meta/need']=asNeed(); up['meta/upd']=now; up['meta/round']=S.round||1; up['meta/status']=S.over?'end':'play';
+  if (S.over) up['meta/winner']=S.over.winner;
+  up['seen/'+asPid()]=seq;
+  AS.seen=AS.cur=AS.seenPushed=seq; NET.db.update(ASP(AS.gid),up); asSaveLocal();
+}
+async function asTick(){
+  if (!AS.on) return;
+  if (AS.busy||AS.fetching) return;
+  if (AS.cur>AS.seen){ asFetch(); return; }
+  const me=asPid(), now=Date.now();
+  if (S&&!S.over&&isAI(aiWho())){
+    if (!AS.locking){ AS.locking=true;
+      try{ const v=await NET.db.tx(ASP(AS.gid)+'/lock',l=>{ if(l&&l.pid!==me&&now-(l.t||0)<15000) return; return {pid:me,t:now}; });
+        const got=!!(v&&v.pid===me&&v.t===now);
+        if (got&&!AS.lock){ AS.lock=true; render(); } else if (!got&&AS.lock){ AS.lock=false; render(); }
+      } catch(e){} finally { AS.locking=false; } }
+  } else if (AS.lock && !AIBUSY && !AITIMER){ AS.lock=false; NET.db.tx(ASP(AS.gid)+'/lock',l=>l&&l.pid===me?null:undefined); }
+  asSeenPush(false);
+}
+function asClose(toLobby){
+  if (AS.on&&AS.lock){ const me=asPid(); try{ NET.db.tx(ASP(AS.gid)+'/lock',l=>l&&l.pid===me?null:undefined); }catch(e){} }
+  if (AS.on) asSeenPush(true);
+  AS.subs.forEach(u=>{ try{u();}catch(e){} }); AS.subs=[]; clearInterval(AS.tick); AS.tick=null;
+  const was=AS.on; Object.assign(AS,{on:false,gid:'',lock:false,queue:[],busy:false,replay:null}); asBar();
+  if (!was) return; NET.game=false; clearTimeout(AITIMER); AITIMER=null;
+  if (toLobby){ S=null; showLobby(); asRefreshList(true); }
+}
+
+/* ---------- liste « Mes parties » + notifications ---------- */
+async function asRefreshList(force){
+  if (!NET.db||!NET.uid) return; if(!force&&Date.now()-AS.listAt<15000) return; AS.listAt=Date.now();
+  const me=asPid();
+  await Promise.all(asMine().map(g=>NET.db.get(ASP(g)+'/meta').then(m=>{ const old=AS.list[g];
+    if (m){ if(old&&old.status==='open'&&m.status!=='open'&&!(AS.on&&AS.gid===g)) toast('Ta table est complète : la partie commence !'); AS.list[g]=m; } else asDelMine(g); }).catch(()=>{})));
+  lobbyRender(); notifCheck(); asBadge();
+}
+const asMyTurn=(m,me)=>m&&m.status==='play'&&asSeatsOf(m,me).some(s=>m.need&&m.need[s]);
+function asMyTurnCount(){ const me=asPid(); return asMine().filter(g=>asMyTurn(AS.list[g],me)).length; }
+function asBadge(){ const c=asMyTurnCount(); document.querySelectorAll('.asbadge').forEach(b=>{ b.textContent=c?'✋ '+c:''; b.style.display=c?'':'none'; }); }
+const NOTIF={prev:{},ready:false};
+function notifOn(){ try{ return 'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('am_notif')!=='off'; }catch(e){ return false; } }
+async function notifEnable(){
+  if (!('Notification' in window)) return toast('Ce navigateur ne gère pas les notifications.');
+  let p=Notification.permission; if(p!=='granted') p=await Notification.requestPermission();
+  if (p==='granted'){ try{ localStorage.setItem('am_notif','on'); }catch(e){} toast('🔔 Notifications activées (le jeu doit rester ouvert, même en arrière-plan).'); notifShow('Amazonia','Les notifications fonctionnent 👍',''); }
+  else toast('Notifications refusées : autorise-les dans les réglages du navigateur.');
+  lobbyRender(); }
+function notifOff(){ try{ localStorage.setItem('am_notif','off'); }catch(e){} lobbyRender(); }
+async function notifShow(title,body,gid){
+  if (!notifOn()) return; const opt={body,icon:'icon-192.png',badge:'icon-192.png',tag:'am-'+gid,renotify:true,data:{gid}};
+  try{ const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration(); if(reg){ await reg.showNotification(title,opt); return; } }catch(e){}
+  try{ const n=new Notification(title,opt); n.onclick=()=>{ window.focus(); if(gid&&!(AS.on&&AS.gid===gid)) asOpen(gid); n.close(); }; }catch(e){}
+}
+try{ navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{ const g=e.data&&e.data.amOpen; if(g&&NET.db&&!(AS.on&&AS.gid===g)) asOpen(g); }); }catch(e){}
+function notifCheck(){ const me=asPid();
+  asMine().forEach(g=>{ const m=AS.list[g]; if(!m) return; const my=asMyTurn(m,me), was=NOTIF.prev[g];
+    if (NOTIF.ready&&my&&!was&&!(AS.on&&AS.gid===g&&!document.hidden)) notifShow('✋ À toi de jouer !','Amazonia · manche '+(m.round||1),g);
+    NOTIF.prev[g]=my; });
+  NOTIF.ready=true; }
+setInterval(()=>{ if(NET.on&&NET.uid) asRefreshList(false); },20000);
+
+function asMineHTML(){
+  const me=asPid(), rows=asMine().map(g=>({g,m:AS.list[g]})).sort((a,b)=>((b.m&&b.m.upd)||0)-((a.m&&a.m.upd)||0));
+  if (!rows.length) return '<p class="lempty">Aucune partie en tour par tour pour l’instant.</p>';
+  return rows.map(({g,m})=>{ if(!m) return `<div class="asrow"><span class="lempty">Chargement…</span></div>`;
+    const mine=asSeatsOf(m,me), seats=seatsFor(m.nb);
+    const ppl=seats.map(s=>`<i title="${esc(asRole(m,s)+' : '+asNameOf(m,s))}" style="background:${m.seats[s]?COLOR[s]:'transparent'};border-color:${COLOR[s]}"></i>`).join('');
+    const opp=seats.filter(s=>!mine.includes(s)&&m.seats[s]&&m.seats[s]!=='ai').map(s=>asNameOf(m,s));
+    const title=m.status==='open'?`Ta table à ${m.nb}`:(opp.length?'avec '+esc(opp.join(', ')):'contre les IA');
+    const role=mine.map(s=>asRole(m,s)).join(', ');
+    let st, b='', cls='';
+    if (m.status==='open'){ const n=Object.values(m.seats).filter(Boolean).length; st=`⏳ ${n}/${m.nb} inscrits`;
+      b=(m.host===me?btn(`🤖 Compléter avec des IA (${m.nb-n}) et lancer`,`data-l="asfill" data-g="${g}"`,'pri'):'')+btn(m.host===me?'Retirer':'Me désinscrire',`data-l="ascancel" data-g="${g}"`); }
+    else if (m.status==='end'){ st=`🏁 Partie terminée${m.winner?' · '+(m.winner==='F'?'victoire du Protecteur':'victoire de '+asNameOf(m,m.winner)):''}`; b=btn('Voir',`data-l="asopen" data-g="${g}"`)+btn('✕',`data-l="asforget" data-g="${g}"`); }
+    else { const my=asMyTurn(m,me); cls=my?'myturn':'';
+      const w=Object.keys(m.need||{})[0];
+      st=my?'<b class="asmy">✋ À toi de jouer</b>':m.need&&m.need.ai?'🤖 Tour d’une IA : ouvre la partie pour la faire avancer':w?`En attente de ${esc(asNameOf(m,w))}`:'En cours';
+      b=btn(my?'Jouer':'Ouvrir',`data-l="asopen" data-g="${g}"`,my?'pri':''); }
+    return `<div class="asrow ${cls}"><div class="asm"><b>${title}</b> <span class="ldots">${ppl}</span><small>Tu joues ${esc(role)} · ${m.nb} joueurs${m.status==='play'?' · manche '+(m.round||1):''} · ${asAgo(m.upd||m.at)}</small><span>${st}</span></div><div class="lsb">${b}</div></div>`; }).join('');
+}
+function asOpenHTML(){
+  const me=asPid(), L=Object.values(AS.open||{}).filter(t=>t&&!asMine().includes(t.gid)).sort((a,b)=>a.at-b.at);
+  if (!L.length) return '<p class="lempty">Aucune table ouverte. Crée la tienne !</p>';
+  return L.map(t=>{ const m=AS.list[t.gid]||null; return `<div class="ltab"><span class="lth"><b>Table de ${esc(t.name)}</b><small>${t.nb} joueurs · ${t.n||1}/${t.nb} inscrits · ${asAgo(t.at)}</small></span><span class="lsb">${btn('Choisir une place',`data-l="aspick" data-g="${t.gid}"`,'pri')}</span></div>`; }).join('');
+}
+async function asPick(gid){ const m=await NET.db.get(ASP(gid)+'/meta'); if(!m||m.status!=='open') return toast('Cette table n’est plus disponible.');
+  openModal(`<h2>Table de ${esc((m.names||{})[m.host]||'?')}</h2><p>Choisis ta place :</p><div class="lseats">${seatsFor(m.nb).map(s=>`<div class="lseat ${m.seats[s]?'':'free'}" style="--pc:${COLOR[s]}"><span class="lsn"><small>${asRole(m,s)}</small><b>${esc(asNameOf(m,s))}</b></span><span class="lsb">${!m.seats[s]?btn('Prendre cette place',`data-l="asjoin" data-g="${gid}" data-s="${s}"`,'pri'):''}</span></div>`).join('')}</div><div style="margin-top:10px">${btn('Fermer','data-close="1"')}</div>`); }
+document.addEventListener('click',ev=>{ const l=ev.target.closest('#modal [data-l="asjoin"]'); if(!l) return; ev.stopPropagation(); closeModal(); asJoin(l.dataset.g,l.dataset.s); },true);
 
 /* ---------- Rendu du lobby ---------- */
 const STATUS={lobby:'🟢 dispo',table:'🟡 à une table',game:'🔴 en partie'};
@@ -2237,6 +2501,13 @@ function lobbyRender(){
       return `<div class="lseat ${v?'':'free'}" style="--pc:${COLOR[x]}"><span class="lsi">${sico(x)}</span><span class="lsn"><small>${seatLbl(x,i)}</small><b>${nm}${v===NET.uid?' (toi)':''}</b></span>
         <span class="lsb">${!v?btn('S’asseoir','data-l="seat" data-s="'+x+'"','pri'):''}${host&&(!v||v==='ai')?btn(v==='ai'?'Retirer l’IA':'🤖 Mettre l’IA','data-l="ai" data-s="'+x+'"'):''}</span></div>`; }).join('')
       +`</div><div class="lrow lfoot">${host?btn('▶ Lancer la partie','data-l="start"','pri big',Object.values(t.seats).some(v=>!v)):'<span class="lwait">⏳ En attente du lancement par l’hôte…</span>'}${btn('Quitter la table','data-l="leave"')}</div></section>`;
+  } else if (NET.lplay==='async'){
+    const nst=('Notification' in window)?(Notification.permission==='denied'?'denied':notifOn()?'on':'off'):'none';
+    left=`<section class="lpan"><h2>⏳ Mes parties en tour par tour <small class="asbadge" style="display:none"></small></h2><div class="aslist">${asMineHTML()}</div>
+      <div class="lrow asnotif">${nst==='on'?'🔔 Notifications activées '+btn('Couper','data-l="notifoff"'):nst==='off'?btn('🔔 Me prévenir quand c’est mon tour','data-l="notifon"'):nst==='denied'?'<span class="lempty">🔕 Notifications bloquées par le navigateur</span>':''}</div></section>
+      <section class="lpan"><h2>➕ Créer une table</h2><p class="asx">Chacun joue quand il veut. Quand tu reviens, la partie te remontre tout ce que tu as loupé.</p>
+      <div class="lrow ascreate"><label>Joueurs <select id="asNb" class="lin"><option value="3">3</option><option value="4">4</option></select></label><label>Je joue <select id="asRole" class="lin"><option value="F">le Protecteur</option><option value="E">un Exploitant</option></select></label>${btn('Créer la table','data-l="ascreate"','pri')}</div></section>
+      <section class="lpan"><h2>🌿 Tables ouvertes <small>${Object.values(AS.open||{}).filter(t=>t&&!asMine().includes(t.gid)).length}</small></h2>${asOpenHTML()}</section>`;
   } else {
     const open=Object.entries(NET.tables).filter(([k,t])=>t.state==='open').sort((a,b)=>a[1].created-b[1].created);
     left=`<section class="lpan"><h2>🎲 Jouer</h2>
@@ -2251,11 +2522,13 @@ function lobbyRender(){
   const SD={lobby:['#3f8f3a','disponible'],table:['#d4a017','à une table'],game:['#b3402a','en partie']};
   el.innerHTML=`<header class="lhead"><h1 class="mtitle sm">Amazonia <span>en ligne</span></h1><div class="lme"><span>👤</span><input id="lName" class="lin" maxlength="18" value="${esc(name)}" placeholder="Ton pseudo">${btn('OK','data-l="name"')}</div>${btn('← Menu','data-l="back"','lback')}</header>
     ${inv.map(([k,v])=>`<div class="linv">📨 <b>${esc(v.name)}</b> t’invite à sa table <span class="spacer"></span>${btn('Accepter','data-l="acc" data-i="'+k+'"','pri')}${btn('Refuser','data-l="ref" data-i="'+k+'"')}</div>`).join('')}
+    <div class="lseg">${btn('● En direct','data-l="lplay" data-p="live"',NET.lplay!=='async'?'on':'')}${btn('⏳ Tour par tour <span class="asbadge" style="display:none"></span>','data-l="lplay" data-p="async"',NET.lplay==='async'?'on':'')}</div>
     <div class="lgrid"><div class="lcol">${left}</div>
     <div class="lcol"><section class="lpan"><h2>👥 Joueurs en ligne <small>${pl.length}</small></h2><div class="lplist">${pl.map(([u,p])=>{ const d=SD[p.status]||['#999','']; return `<div class="lpl"><i style="background:${d[0]}"></i><span class="lpn"><b>${esc(p.name||'Joueur')}${u===NET.uid?' (toi)':''}</b><small>${d[1]}</small></span>${u!==NET.uid&&p.status==='lobby'?btn('Inviter','data-l="inv" data-u="'+u+'"'):''}</div>`; }).join('')}</div></section>
       <section class="lpan lchatp"><h2>💬 Discussion</h2><div class="lchat" id="lChat">${chat.map(m=>`<div class="lmsg"><b>${esc(m.name)}</b>${esc(m.text)}</div>`).join('')||'<p class="lempty">Dis bonjour !</p>'}</div>
       <div class="lrow"><input id="lMsg" class="lin" maxlength="280" placeholder="Écris un message… (Entrée)" style="flex:1">${btn('Envoyer','data-l="chat"','pri')}</div></section></div></div>`;
   const c=$('#lChat'); if(c) c.scrollTop=c.scrollHeight;
+  asBadge();
 }
 function lobbyClick(t){
   const l=t.closest('[data-l]'); if(!l||l.disabled) return false; const k=l.dataset.l;
@@ -2274,6 +2547,15 @@ function lobbyClick(t){
   if (k==='acc') answerInvite(l.dataset.i,true);
   if (k==='ref') answerInvite(l.dataset.i,false);
   if (k==='chat'){ sendChat($('#lMsg').value); $('#lMsg').value=''; }
+  if (k==='lplay'){ NET.lplay=l.dataset.p; try{ localStorage.setItem('am_lplay',NET.lplay); }catch(e){} if(NET.lplay==='async') asRefreshList(true); lobbyRender(); }
+  if (k==='ascreate') asCreate(+$('#asNb').value, $('#asRole').value);
+  if (k==='asfill') asFill(l.dataset.g);
+  if (k==='ascancel') asCancel(l.dataset.g);
+  if (k==='asopen') asOpen(l.dataset.g);
+  if (k==='asforget'){ asDelMine(l.dataset.g); lobbyRender(); }
+  if (k==='aspick') asPick(l.dataset.g);
+  if (k==='notifon') notifEnable();
+  if (k==='notifoff') notifOff();
   return true;
 }
 
@@ -2324,7 +2606,7 @@ function runSteps(kind,c,from,to,done){
   setTimeout(tick,150);
 }
 function runAnims(){
-  const list=ANIM; ANIM=[]; const pend={};
+  const list=ANIM; ANIM=[]; NET.animSent=0; const pend={};
   const numNode=el=>{ const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT); let last=null,n; while((n=tw.nextNode())) if(/^\s*\d+\s*$/.test(n.textContent)) last=n; return last; };
   const nth=(L,key)=>{ const k=(pend[key]=(pend[key]||0)+1)-1; return L[L.length-1-k]||null; };
   list.forEach((a,i)=>{
@@ -2678,9 +2960,9 @@ function autoRefill(){ // seule possibilité = piocher un Protecteur → on le f
 function meepleDiff(){
   const cur={zones:allZ().filter(id=>Z(id).meeple), ar:Object.fromEntries(ARENAS.map(a=>[a,S.arenas[a].F])), ex:Object.fromEntries(ARENAS.map(a=>[a,Object.fromEntries(EXPL.map(c=>[c,S.arenas[a][c]||0]))]))};
   if (PREVM){ const added=cur.zones.filter(z=>!PREVM.zones.includes(z)), removed=PREVM.zones.filter(z=>!cur.zones.includes(z));
-    added.forEach((z,i)=>{ const from=removed[i]?{zone:removed[i]}:{sel:'#sum-F .shd img'}; ANIM.push({type:'fly',img:TOK('foret_meeple_r'),from,to:{zone:z,hideSel:`.t[data-mz="${z}"]`}}); });
-    ARENAS.forEach(a=>{ for(let k=PREVM.ar[a];k<cur.ar[a];k++) ANIM.push({type:'fly',img:TOK('foret_meeple_r'),from:{sel:'#sum-F .shd img'},to:{sel:`.arena[data-arena="${a}"][data-side="F"]`}}); });
-    if (PREVM.ex) ARENAS.forEach(a=>EXPL.forEach(c=>{ for(let k=(PREVM.ex[a]||{})[c]||0;k<cur.ex[a][c];k++) ANIM.push({type:'fly',img:TOK(c+'_meeple_r'),from:{sel:`#sum-${c} .shd`},to:{sel:`.arena[data-arena="${a}"][data-side="ex"]`,hideSel:`[data-am="${a}-ex"] img[data-ck="${c}-${k}"]`}}); })); }
+    added.forEach((z,i)=>{ const from=removed[i]?{zone:removed[i]}:{sel:'#sum-F .shd img'}; ANIM.push({type:'fly',md:1,img:TOK('foret_meeple_r'),from,to:{zone:z,hideSel:`.t[data-mz="${z}"]`}}); });
+    ARENAS.forEach(a=>{ for(let k=PREVM.ar[a];k<cur.ar[a];k++) ANIM.push({type:'fly',md:1,img:TOK('foret_meeple_r'),from:{sel:'#sum-F .shd img'},to:{sel:`.arena[data-arena="${a}"][data-side="F"]`}}); });
+    if (PREVM.ex) ARENAS.forEach(a=>EXPL.forEach(c=>{ for(let k=(PREVM.ex[a]||{})[c]||0;k<cur.ex[a][c];k++) ANIM.push({type:'fly',md:1,img:TOK(c+'_meeple_r'),from:{sel:`#sum-${c} .shd`},to:{sel:`.arena[data-arena="${a}"][data-side="ex"]`,hideSel:`[data-am="${a}-ex"] img[data-ck="${c}-${k}"]`}}); })); }
   PREVM=cur;
 }
 function render(){ if (SIM) return;
@@ -2761,6 +3043,7 @@ function showCard(src){ GAL={list:[src],i:0}; galShow(); $('#zoom').classList.ad
    ========================================================= */
 document.addEventListener('click', ev=>{
   const t=ev.target;
+  if (NET.game&&S&&amCtrl()) NET.dirty=true;
   if (t.closest('#lobby')){ lobbyClick(t); return; }
   if (t.closest('[data-online]')){ netStart(); return; }
   if (t.closest('[data-tuto]')){ startCoach(); return; }
@@ -2772,7 +3055,7 @@ document.addEventListener('click', ev=>{
   if (t.closest('#bMenu')) { $('#menu').classList.toggle('open'); return; }
   const m=t.closest('.dd [data-m]'); if (m){ $('#menu').classList.remove('open'); const k=m.dataset.m;
     if (k==='new'){ if (NET.game) return toast('Partie en ligne : passe par le menu principal.'); UNDO=[]; newGame(S.nb); render(); toast('Nouvelle partie prête.'); }
-    if (k==='home'){ if (NET.game) netQuit(); showStart(); }
+    if (k==='home'){ if (AS.on){ asClose(false); S=null; showLobby(); asRefreshList(true); return; } if (NET.game) netQuit(); showStart(); }
     if (k==='aispeed'){ AISPEED = AISPEED===2800?1700:AISPEED===1700?4200:2800; $('#aiSpd').textContent={2800:'normale',1700:'rapide',4200:'lente'}[AISPEED]; }
     if (k==='undo') undo();
     if (k==='manual'){ MANUAL=!MANUAL; render(); toast(MANUAL?'Outils manuels : cliquez sur une zone du plateau.':'Outils manuels désactivés.'); }
@@ -2933,7 +3216,7 @@ const TUTO = [
    <ul><li><b>Cartes Forêt achetées</b> : glissées sous ton plateau, elles donnent des bonus. 3 Animaux donnent 1 ⭐, 2 Personnes retournent un jeton d’action sur sa face verso, et chaque Esprit réduit de 1 $ le coût de tes Atouts.</li>
    <li><b>Atouts</b> : des coups spéciaux que tu joues depuis ta main <b>à tout moment de ton tour, sans action</b>, en payant leur prix (5 Atouts max).</li>
    <li><b>Contrats</b> : des défis. Quand tu remplis la condition, le Contrat se glisse sous une action et la <b>renforce pour toujours</b>. Tous les 3 Contrats : 1 ⭐. Tu peux garder 5 Contrats en main.</li>
-   <li><b>Objectifs</b> : former un motif précis sur le plateau, dans n’importe quel sens. Tous les participants gagnent de l’argent, et l’Objectif devient une nouvelle action.</li></ul>` },
+   <li><b>Objectifs</b> : former un motif précis sur le plateau, dans n’importe quel sens. Une case « production » du motif peut aussi être occupée par un <b>camp de base</b>. Chaque participant prend ses gains, puis la carte va sur un emplacement Projet : cette nouvelle action est activable par <b>tous</b> les Exploitants.</li></ul>` },
  { t:'Le tour de la Forêt', img:['img/boards/foret.webp'], h:`
    <p>La Forêt prend <b>1, 2 ou 3 jetons</b> ${TT('foret_r')} dans sa réserve <b>A</b> et les pose sur une action : c’est la <b>force X</b> de l’action.</p>
    <p>Dans cette version, la Forêt fait <b>2 actions par tour</b>. Elle peut garder des jetons pour plus tard.</p>
@@ -3008,7 +3291,7 @@ const COACH=[
  {t:'Le plateau', next:true, hl:['#board'], txt:()=>`La carte est faite de <b>zones hexagonales</b>. Une zone avec au moins 1 jeton Forêt est <b>boisée</b>, avec 3 jetons elle est <b>dense</b>.<br>Les gisements cachent de l’<b>Or</b> et du <b>Pétrole</b> sous les arbres. Les <b>Arènes</b> et les pistes servent à la politique, aux médias et à la justice.`},
  {t:'Les deux objectifs', next:true, hl:['#sumbar'], txt:()=>`Ici, les camps.<br>Un <b>Exploitant</b> gagne avec <b>4 ⭐</b>. Les compteurs montrent ses façons d’en gagner : Biens de luxe, Objectifs, Contrats, 3 Animaux, dons à la Fondation.<br><b>La Forêt</b> gagne si la <b>Conscience écologique</b> atteint le bout de sa piste. Elle avance d’une case par manche, et plus vite grâce à la Forêt.`},
  {t:'La Rivière', next:true, hl:['#river'], txt:()=>`La <b>Rivière</b> propose 5 cartes, avec leur coût en dessous (1 à 5).<br>Les Exploitants les <b>achètent</b> pour des bonus. La Forêt les <b>active</b> (Mobiliser) pour leur effet.`},
- {t:'Objectifs, Événement, Fresque', next:true, hl:['#objs','#evpanel','#frpanel'], txt:()=>`<b>Objectifs</b> : des motifs à former sur la carte, dans n’importe quel sens.<br><b>Événement</b> : il se révèle quand les Exploitants dépensent 3 Or ou Pétrole, et devient une arme pour la Forêt.<br><b>Fresque</b> : la Forêt la remplit avec les cartes qu’elle active.`},
+ {t:'Objectifs, Événement, Fresque', next:true, hl:['#objs','#evpanel','#frpanel'], txt:()=>`<b>Objectifs</b> : des motifs à former sur la carte, dans n’importe quel sens (un camp de base compte comme une production).<br><b>Événement</b> : il se révèle quand les Exploitants dépensent 3 Or ou Pétrole, et devient une arme pour la Forêt.<br><b>Fresque</b> : la Forêt la remplit avec les cartes qu’elle active.`},
  // ---- Orange
  {t:'Exploitant 1 · jeton', seat:'orange', only:{a:'eact',k:'deforester'}, hl:['.aslot[data-a="eact"][data-k="deforester"]'], wait:()=>UI.flow&&UI.flow.act==='deforester', txt:()=>`C’est au tour de l’<b>Exploitant 1</b>. Un Exploitant fait <b>2 actions</b> par tour avec ses jetons d’action.<br>Un jeton <b>①</b> réalise 1 possibilité, un jeton <b>②</b> en réalise 2.<br>Sous chaque action, une case par force disponible : un clic choisit l’action et sa force d’un coup.<br>👉 Clique la case <b>①</b> sous <b>Déforester</b>.`},
  {t:'Déforester', seat:'orange', only:{a:'eact',k:'deforester'}, hl:['[data-a="eact"][data-k="deforester"]'], wait:()=>UI.flow&&UI.flow.act==='deforester', txt:()=>`👉 Choisis l’action <b>Déforester</b>.`},
