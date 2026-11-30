@@ -946,7 +946,8 @@ function flowTargets(){
       for (const k of ['betail','coca','soja']) T.buttons.push({lbl:`×${e.prod[k]}`,img:TOK(`${c}_${k}_r`),tip:PROD[k],sel:f.prodKind===k,dis:!e.prod[k],fn:()=>{f.prodKind=k;render();}});
       const exTg = hasCt(c,'C05') ? [...new Set([...adj, ...allZ().filter(id=>ZB[id].adj.some(a=>{ const p=Z(a).piece; return p&&p.owner&&p.owner!==c; }))])] : adj;
       if (f.prodKind && e.prod[f.prodKind]) add(exTg.filter(isEmpty), id=>{ const k=f.prodKind; e.prod[k]--; Z(id).piece={type:'prod',kind:k,owner:c,weak:false}; fly(TOK(`${c}_${k}_r`),{sel:`#abar [data-k="${k}"]`,alt:`#sum-${c} h3`},{zone:id,hide:true}); log(`${CAP(NAME(c))} place ${PROD[k]}.`); if(!e.prod[k]) f.prodKind=['betail','coca','soja'].find(q=>e.prod[q]>0)||null; flowStep(); });
-      T.prompt='Cliquez une zone vide adjacente pour y placer la production choisie.';
+      add(adj.filter(id=>{const p=Z(id).piece;return p&&p.type==='prod'&&p.owner!==c;}), id=>{ weaken(id); flowStep(); });
+      T.prompt='Cliquez une zone vide adjacente pour y placer la production choisie, ou une production adverse adjacente pour l’affaiblir.';
     }
     if (f.act==='recolter'){
       if (e.storage.forest) T.buttons.push({lbl:'Bois stocké',harv:{imgs:Array(e.storage.forest).fill(TOK('foret_r')),gain:e.storage.forest*(hasCt(c,'C04')?2:1)},fn:()=>{ const n=e.storage.forest, bon=hasCt(c,'C04')?n:0; e.money+=n+bon; statM(c,'+Récolte du bois',n+bon); if(bon) log(`Contrat : +${bon} $ sur le bois.`); tct().wood++; if(!tct().kinds.includes('bois')) tct().kinds.push('bois'); e.storage.forest=0; S.forest.C+=n; for(let i=0;i<n;i++) fly(TOK('foret_r'),{sel:`#sum-${c} .c-bois`},{sel:'#sum-F .c-C'}); log(`${CAP(NAME(c))} vend ${n} bois (+${n} $). Jetons → C du Protecteur.`); flowStep(); }});
@@ -2346,7 +2347,7 @@ function renderSum(){
 
 const ACT_TIP={
   deforester:'Déforester : par point d’action, retirez 1 jeton Forêt d’une zone adjacente à vos jetons (stocké, max 2) — ou chassez 1 Peuple de la Forêt. Vider une zone vous donne son Or / Pétrole.',
-  exploiter:'Exploiter : par point d’action, placez 1 production (Bétail, Coca, Soja) sur une zone vide adjacente.',
+  exploiter:'Exploiter : par point d’action, placez 1 production (Bétail, Coca, Soja) sur une zone vide adjacente — ou affaiblissez 1 production adverse adjacente.',
   recolter:'Récolter : vendez votre bois stocké (1 $ chacun) ou récoltez tous vos jetons d’un type (Soja 3 $ ; Bétail 2 $ par zone vide adjacente ; Coca 2 $ par jeton Exploitant adjacent ; 1 $ par unité si le jeton est affaibli). La valeur est affichée sur chaque jeton. Les jetons récoltés s’affaiblissent.',
   acheter:'Acheter : une carte Protecteur de la Rivière (coût en $), un Bien de luxe (10 + Conscience, +1 PV) — seulement sur l’emplacement du jeton presse et à sa droite pour la Rivière, ou un don à la Fondation Amazonie. (Les Atouts se jouent hors action : cliquez-en un dans votre main à tout moment de votre tour, entre deux actions.)',
   influencer:'Influencer : placez 1 meeple dans une Arène (ou déplacez-en un si tous sont posés).',
@@ -2793,7 +2794,7 @@ const TUTO = [
  { t:'Les 5 actions des Exploitants', img:[], h:`
    <div class="tacts">
    <div>${TI('orange_deforester.webp')}<p><b>Déforester</b> : retirer un jeton Forêt d’une zone boisée adjacente (stocké pour être vendu, 2 max), ou chasser un Peuple de la Forêt.</p></div>
-   <div>${TI('orange_exploiter.webp')}<p><b>Exploiter</b> : poser une culture (Soja, Bétail ou Coca) sur une zone vide adjacente.</p></div>
+   <div>${TI('orange_exploiter.webp')}<p><b>Exploiter</b> : poser une culture (Soja, Bétail ou Coca) sur une zone vide adjacente, ou affaiblir une culture adverse adjacente.</p></div>
    <div>${TI('orange_recolter.webp')}<p><b>Récolter</b> tous les jetons d’un type : le bois stocké (1 $ chacun), le Soja (3 $), le Bétail (2 $ par zone vide adjacente) ou la Coca (2 $ par jeton Exploitant adjacent). Une culture affaiblie ne rapporte plus que 1 $ par unité. La valeur est affichée sur chaque jeton. Une culture récoltée s’affaiblit, puis disparaît.</p></div>
    <div>${TI('orange_acheter.webp')}<p><b>Acheter</b> : une carte de la Rivière, un Bien de luxe (10 $ + Conscience)… ou faire un <b>don</b> à la Fondation Amazonie.</p></div>
    <div>${TI('orange_influencer.webp')}<p><b>Influencer</b> : placer un meeple dans une Arène. Les Atouts se piochent en fin de manche (1 à 3 selon l’alignement médiatique), 5 de chaque type au maximum en main.</p></div></div>
