@@ -901,6 +901,7 @@ function endTurn(){
   }
   log(`Fin du tour de ${NAME(seat)}.`);
   if (S.turn.riverChanged) { compactRiver(); queueRefill(); }
+  refillObjectifs();
   S.turnIdx++;
   if (!S.pending.length) beginTurn(); else { S.afterPending = 'nextTurn'; VIEW = 'F'; }
   render();
@@ -1535,8 +1536,9 @@ function realize(id, side, owners){
     const ks=Object.keys(owners); ks.forEach(c=>{ if(ks.length>=2) S.expl[c].projCollab=true; else S.expl[c].projSolo=true; });
     for (const c in owners){ const e=S.expl[c]; e.money+=perTok; statM(c,'+Objectifs réalisés',perTok); e.projCount=(e.projCount||0)+1; if(e.participation) e.participation--; log(`${CAP(NAME(c))} gagne ${perTok} $ (participation à l’Objectif).`); if (e.projCount%2===0) gainVP(c,1,'paire de Projets'); } }
   if (S.projects.length<4) S.projects.push({id,side,owners:side==='E'?Object.keys(owners):[]}); else log('Les 4 emplacements de Projet sont pleins : la carte est défaussée.');
-  const nx=S.decks.objectifs.shift(); markInfo(); if(nx){ S.objectifs.push(nx); log(`Nouvel Objectif : ${CARD[nx].foret} / ${CARD[nx].expl}.`); }
+  markInfo(); // l’Objectif réalisé n’est remplacé qu’à la fin du tour du joueur (comme la Rivière)
 }
+function refillObjectifs(){ while (S.objectifs.length<2){ const nx=S.decks.objectifs.shift(); if(!nx) break; S.objectifs.push(nx); log(`Nouvel Objectif : ${CARD[nx].foret} / ${CARD[nx].expl}.`); } }
 
 /* =========================================================
    CARTES ATOUT (Exploitants) — achetées depuis la main via « Acheter »
@@ -3216,7 +3218,7 @@ const TUTO = [
    <ul><li><b>Cartes Forêt achetées</b> : glissées sous ton plateau, elles donnent des bonus. 3 Animaux donnent 1 ⭐, 2 Personnes retournent un jeton d’action sur sa face verso, et chaque Esprit réduit de 1 $ le coût de tes Atouts.</li>
    <li><b>Atouts</b> : des coups spéciaux que tu joues depuis ta main <b>à tout moment de ton tour, sans action</b>, en payant leur prix (5 Atouts max).</li>
    <li><b>Contrats</b> : des défis. Quand tu remplis la condition, le Contrat se glisse sous une action et la <b>renforce pour toujours</b>. Tous les 3 Contrats : 1 ⭐. Tu peux garder 5 Contrats en main.</li>
-   <li><b>Objectifs</b> : former un motif précis sur le plateau, dans n’importe quel sens. Une case « production » du motif peut aussi être occupée par un <b>camp de base</b>. Chaque participant prend ses gains, puis la carte va sur un emplacement Projet : cette nouvelle action est activable par <b>tous</b> les Exploitants.</li></ul>` },
+   <li><b>Objectifs</b> : former un motif précis sur le plateau, dans n’importe quel sens. Une case « production » du motif peut aussi être occupée par un <b>camp de base</b>. Chaque participant prend ses gains, puis la carte va sur un emplacement Projet : cette nouvelle action est activable par <b>tous</b> les Exploitants. Le nouvel Objectif n’est révélé qu’à la <b>fin du tour</b> du joueur, comme la Rivière.</li></ul>` },
  { t:'Le tour de la Forêt', img:['img/boards/foret.webp'], h:`
    <p>La Forêt prend <b>1, 2 ou 3 jetons</b> ${TT('foret_r')} dans sa réserve <b>A</b> et les pose sur une action : c’est la <b>force X</b> de l’action.</p>
    <p>Dans cette version, la Forêt fait <b>2 actions par tour</b>. Elle peut garder des jetons pour plus tard.</p>
