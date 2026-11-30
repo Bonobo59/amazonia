@@ -615,7 +615,7 @@ const MIN_WOODED = [4,6,8];            // alignement judiciaire : 0 (droite, Exp
 const POLITIQUE_GAIN = [[3,1],[2,2],[1,3]]; // [$ par jeton de participation, cases de Conscience]
 const MEDIA_DRAW = [[3,0,0],[2,0,0],[1,0,0]]; // [Atouts, Contrats, Enquêtes] — règle du 29/11 : Atouts seulement
 const pressIdx = () => S.align.media; // jeton presse : emplacement 1, 2 ou 3 de la Rivière (index 0..2)
-const LUXE_BASE = 15;
+const LUXE_BASE = 10;
 const EVENT_SLOTS = 3;                 // jetons Or/Pétrole nécessaires pour révéler un Événement
 const PROD = { betail:'Bétail', coca:'Coca', soja:'Soja' };
 
@@ -817,7 +817,7 @@ function alignBonusF(a){
 function alignBonusE(a,c){ const e=S.expl[c];
   if (a==='politique'){ e.money+=2; statM(c,'+Bonus politique (Alignement au maximum)',2); log(`${CAP(NAME(c))} : Alignement politique tout à droite → +2 $.`, true); }
   if (a==='judiciaire'){ drawAtouts(c,1); if(FAST) statC('Bonus judiciaire (1 Atout)'); log(`${CAP(NAME(c))} : Alignement judiciaire tout à droite → pioche 1 Atout.`, true); }
-  if (a==='media'){ if (e.atouts.length) S.pending.push({type:'alignMedia',c,sel:[]}); log(`${CAP(NAME(c))} : Alignement médiatique tout à droite → peut défausser X Atouts (+X+1 $).`, true); }
+  if (a==='media'){ if (e.atouts.length) S.pending.push({type:'alignMedia',c,sel:[]}); log(`${CAP(NAME(c))} : Alignement médiatique tout à droite → peut défausser X Atouts pour en piocher X.`, true); }
 }
 function statC(k){ const st=S.st||(S.st={vp:{},cons:{}}); st.bonus=st.bonus||{}; st.bonus[k]=(st.bonus[k]||0)+1; }
 const pdOwner = pd => pd.c || 'F';
@@ -840,9 +840,9 @@ function alignTargets(){
   if (pd.type==='alignMedia'){ const c=pd.c, e=S.expl[c], sel=pd.sel||[];
     e.atouts.forEach(id=>T.buttons.push({lbl:(sel.includes(id)?'✓ ':'')+CARD[id].name,sel:sel.includes(id),fn:()=>{ const p=S.pending[0]; p.sel=p.sel.includes(id)?p.sel.filter(x=>x!==id):[...p.sel,id]; render(); }}));
     const X=sel.length;
-    T.buttons.push({lbl:X?`Défausser ${X} Atout${X>1?'s':''} → +${X+1} $`:'Défausser (choisissez des Atouts)',dis:!X,fn:X?()=>{ snapshot(); const p=S.pending[0]; p.sel.forEach(id=>discardAtout(c,id)); e.money+=X+1; statM(c,'+Bonus médiatique (Atouts défaussés)',X+1); log(`Bonus médiatique : ${NAME(c)} défausse ${X} Atout(s) et gagne ${X+1} $.`, true); next(); }:null});
+    T.buttons.push({lbl:X?`Défausser ${X} Atout${X>1?'s':''} → en piocher ${X}`:'Défausser (choisissez des Atouts)',dis:!X,fn:X?()=>{ snapshot(); const p=S.pending[0]; p.sel.forEach(id=>discardAtout(c,id)); drawAtouts(c,X); if(FAST) statC('Bonus médiatique (échange d’Atouts)'); log(`Bonus médiatique : ${NAME(c)} défausse ${X} Atout(s) et en pioche ${X}.`, true); next(); }:null});
     T.buttons.push({lbl:'Ne rien défausser',fn:next});
-    T.prompt='Bonus médiatique : sélectionnez les Atouts à défausser (X Atouts → X+1 $).';
+    T.prompt='Bonus médiatique : sélectionnez les Atouts à défausser (défaussez X Atouts pour en piocher X).';
   }
   return T;
 }
@@ -2269,7 +2269,7 @@ function renderRiver(){
     h+=`<div class="lbl" style="left:${x}%">${i===pressIdx()?'🗞️ Presse · ':i<pressIdx()?'🚫 ':''}Rivière ${i+1} · ${f} Forêt / ${m} $</div>`;
   });
   S.luxe.forEach((id,i)=>{ const ok=!!T.luxe[i]; h+=`<div class="slot ${ok?'tgt':''}" data-luxe="${i}" style="left:${TRACK.luxe-8.8+i*8.8}%;top:2.6cqw">${cardHTML(CARD[id].img,'8.4cqw',CARD[id].name,!ok)}</div>`; });
-  h+=`<div class="lbl" style="left:${TRACK.luxe}%">Biens de luxe · ${LUXE_BASE+S.conscience} $ (15 + X)</div>`;
+  h+=`<div class="lbl" style="left:${TRACK.luxe}%">Biens de luxe · ${LUXE_BASE+S.conscience} $ (10 + X)</div>`;
   $('#river').innerHTML=h;
 }
 
@@ -2317,7 +2317,7 @@ const ACT_TIP={
   deforester:'Déforester : par point d’action, retirez 1 jeton Forêt d’une zone adjacente à vos jetons (stocké, max 2) — ou chassez 1 Peuple de la Forêt. Vider une zone vous donne son Or / Pétrole.',
   exploiter:'Exploiter : par point d’action, placez 1 production (Bétail, Coca, Soja) sur une zone vide adjacente.',
   recolter:'Récolter : vendez votre bois stocké (1 $ chacun) ou récoltez tous vos jetons d’un type (Soja 3 $ ; Bétail 2 $ par zone vide adjacente ; Coca 2 $ par jeton Exploitant adjacent ; 1 $ par unité si le jeton est affaibli). La valeur est affichée sur chaque jeton. Les jetons récoltés s’affaiblissent.',
-  acheter:'Acheter : une carte Protecteur de la Rivière (coût en $), un Bien de luxe (15 + Conscience, +1 PV) — seulement sur l’emplacement du jeton presse et à sa droite pour la Rivière, un Atout de votre main, ou un don à la Fondation Amazonie.',
+  acheter:'Acheter : une carte Protecteur de la Rivière (coût en $), un Bien de luxe (10 + Conscience, +1 PV) — seulement sur l’emplacement du jeton presse et à sa droite pour la Rivière, un Atout de votre main, ou un don à la Fondation Amazonie.',
   influencer:'Influencer : placez 1 meeple dans une Arène (ou déplacez-en un si tous sont posés).',
   reboiser:'Reboiser : placez X jetons Forêt (pris en A) sur des zones vides ou boisées (max 3 par zone).',
   proteger:'Protéger : X fois, placez 1 Peuple de la Forêt sur une zone dense (3 Forêt) ou déplacez-en un vers une zone boisée adjacente.',
@@ -2702,7 +2702,7 @@ const TUTO = [
    <li><b>Rapport de force</b> : dans chaque Arène, le camp majoritaire déplace l’Alignement d’un cran : vers la <b>gauche</b> si c’est le Protecteur, vers la <b>droite</b> si ce sont les Exploitants. S’il est déjà au bout de la piste, ce camp reçoit un <b>bonus</b> :
      <ul><li><b>Politique</b> : tout à gauche, +1 Conscience ; tout à droite, chaque Exploitant présent gagne 2 $.</li>
      <li><b>Judiciaire</b> : tout à gauche, +1 Conscience ; tout à droite, chaque Exploitant présent pioche 1 Atout.</li>
-     <li><b>Médiatique</b> : tout à gauche, +1 Conscience ; tout à droite, chaque Exploitant présent peut défausser X Atouts pour gagner X+1 $.</li></ul></li>
+     <li><b>Médiatique</b> : tout à gauche, +1 Conscience ; tout à droite, chaque Exploitant présent peut défausser X Atouts pour en piocher X.</li></ul></li>
    <li><b>Victoire ?</b> Un Exploitant à 4 ⭐ ou plus gagne.</li>
    <li><b>Conscience</b> : le pion avance d’une case.</li>
    <li><b>Récupération</b> : la Forêt régénère ses jetons, les Exploitants reprennent leurs jetons d’action.</li>
