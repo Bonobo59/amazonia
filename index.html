@@ -539,6 +539,96 @@ main{min-width:0}
 .wst{font-style:italic;color:#cfe0b8}
 @keyframes wpop{from{transform:scale(.4);opacity:0}70%{transform:scale(1.1)}to{transform:none;opacity:1}}
 @keyframes wglow{0%,100%{box-shadow:0 0 0 3px #ffd54a,0 0 18px #ffd54a66}50%{box-shadow:0 0 0 3px #ffd54a,0 0 32px #ffd54acc}}
+/* =========================================================
+   MODE TÉLÉPHONE (paysage)
+   ========================================================= */
+#rot{display:none;position:fixed;inset:0;z-index:2000;background:#0b130e;color:#e8efe9;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:18px;gap:14px}
+#rot .ph{font-size:64px;animation:rotph 1.8s ease-in-out infinite}
+@keyframes rotph{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+body.mob.portrait #rot{display:flex}
+#mside{display:none}
+body.mob{overflow:hidden}
+body.mob .wrap{display:block;padding:0;max-width:none;margin:0}
+body.mob{background:#0b130e}
+body.mob .boardWrap{position:fixed;left:0;top:calc((100dvh - min(100dvh,66vw*1671/2212))/2);height:auto;aspect-ratio:2212/1671;width:min(calc(100dvh*2212/1671),66vw);z-index:1;overflow:hidden}
+body.mob .board{border-radius:0;box-shadow:none}
+body.mob #mside{display:flex;flex-direction:column;position:fixed;top:0;right:0;bottom:0;left:min(calc(100dvh*2212/1671),66vw);background:var(--bg);border-left:1px solid var(--line);z-index:30}
+body.mob #mside .mtop{display:flex;align-items:center;gap:4px;padding:4px 6px;background:#0b130e;border-bottom:1px solid var(--line);flex-wrap:nowrap}
+body.mob #mside .mtabs{display:flex;gap:3px;flex:1;min-width:0}
+body.mob #mside .mtabs button{flex:1;padding:5px 2px;font-size:11px;font-weight:800;border-radius:7px;border:1px solid var(--line);background:#16251d;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.mob #mside .mtabs button{display:flex;flex-direction:column;align-items:center;line-height:1.05;gap:1px;padding:3px 1px}
+body.mob #mside .mtabs button i{font-style:normal;font-size:14px}
+body.mob #mside .mtabs button span{font-size:9.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+body.mob #mside .mtabs button.on{background:#2c4636;color:#fff;border-color:#4f7a5f}
+body.mob #mside .mtabs button.ping{box-shadow:0 0 0 2px #f4d27a inset;color:#f4d27a}
+body.mob #mside .mtop .btn{padding:5px 8px;font-size:12px}
+body.mob #mside .mbody{flex:1;overflow:auto;padding:6px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}
+body.mob #mside [data-mt]{display:none}
+body.mob #mside[data-tab="jeu"] [data-mt="jeu"],body.mob #mside[data-tab="joueurs"] [data-mt="joueurs"],body.mob #mside[data-tab="infos"] [data-mt="infos"],body.mob #mside[data-tab="journal"] [data-mt="journal"]{display:flex}
+body.mob #mside .mrnd{font-size:10px;color:var(--mut);padding:2px 6px;line-height:1.2}
+body.mob .top{display:none}
+body.mob .menu .dd{right:0;left:auto;top:100%}
+/* barre d'action compacte */
+body.mob .abar{position:static;padding:6px;margin:0;border-radius:10px;box-shadow:none}
+body.mob .abar .row{flex-wrap:wrap;gap:5px;align-items:flex-start}
+body.mob .abar .abtn{width:58px;min-height:0;padding:3px 2px}
+body.mob .abar .abtn img{height:26px}
+body.mob .abar .abtn span{font-size:9.5px}
+body.mob .abar .pbtn img{height:30px}
+body.mob .aslot{height:28px;min-width:26px}
+body.mob .aslot img{height:20px}
+body.mob .whoc .who{font-size:16px}
+body.mob .tokstack img{width:26px;margin-left:-10px}
+body.mob .salebox{font-size:10px;flex-wrap:wrap}
+body.mob .abar .prompt{font-size:11px;flex-basis:100%}
+body.mob .abar .btn{font-size:12px;padding:6px 9px}
+body.mob .abar .spacer{flex:1}
+/* rivière dans la colonne */
+body.mob .rivWrap{container-type:inline-size;position:relative;display:block!important;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 2px 0}
+body.mob #mside[data-tab="jeu"] .rivWrap{display:block!important}
+body.mob #mside:not([data-tab="jeu"]) .rivWrap{display:none!important}
+body.mob .river{height:auto;margin:0;padding:2px 2px 4px}
+body.mob .river .slot{position:static;transform:none}
+body.mob .river .mrv{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+body.mob .river .mrc{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+body.mob .river .mrc .card{width:100%}
+body.mob .river .mrc .emp{width:100%;aspect-ratio:422/589;border:1px dashed var(--line);border-radius:6px}
+body.mob .river .mrc.nobuy .ml{color:#c98}
+body.mob .river .mrc.press .ml{color:#f4d27a}
+body.mob .river .ml{font-size:10px;color:var(--mut);white-space:nowrap;font-weight:700}
+body.mob .river .mlx{display:flex;align-items:center;gap:5px;margin-top:5px}
+body.mob .river .mlx .slot{flex:0 0 22%}
+body.mob .river .mlx .card{width:100%}
+body.mob .river .mll{font-size:10px;color:var(--mut);text-align:center;line-height:1.2;min-width:40px}
+body.mob .river .mll b{color:#ffe9a3;font-size:12px}
+body.mob .panel{padding:8px}
+body.mob .panel h2{font-size:15px}
+body.mob .hand{display:grid!important;grid-template-columns:repeat(4,1fr);gap:4px}
+body.mob .hand .card{width:100%!important}
+body.mob .hand .hl{grid-column:1/-1}
+body.mob .hand .hslot{width:auto!important;min-width:0}
+body.mob .hand .card.ph{height:auto;aspect-ratio:422/589}
+body.mob #handPanel .htxt,body.mob #handPanel>div:last-child{font-size:12px}
+body.mob .players{grid-template-columns:1fr;margin:0;gap:8px}
+body.mob .sumbar{gap:6px}
+body.mob #mside .mbody>*{flex-direction:column}
+body.mob #mside .mbody>.abar{flex-direction:column}
+body.mob .coach{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;width:auto!important;margin:4px 6px 0;padding:6px 10px;max-height:42dvh;overflow:auto;flex:none;box-shadow:0 3px 10px #0008;border-width:2px;animation:none}
+body.mob .coach .chd{cursor:default}
+body.mob .coach h3{font-size:17px}
+body.mob .coach .ctx{font-size:12.5px}
+body.mob .modal .box{max-height:94dvh;overflow:auto}
+body.mob .endbox{zoom:.72}
+body.mob .toast{bottom:8px;top:auto;left:auto;right:8px;transform:none;max-width:36vw;font-size:12px;padding:6px 10px}
+body.mob .pop .pbox{transform:scale(.7)}
+body.mob .zoom img{max-height:92dvh}
+@media (max-width:900px){ body.mob .sumbar,body.mob .players{zoom:.85} }
+@media (max-width:780px){ body.mob .sumbar,body.mob .players{zoom:.66} }
+/* menus plein écran */
+body.mob .sbox{padding:10px}
+body.mob .sbox h1{font-size:44px}
+body.mob .startm{align-items:flex-start;overflow:auto}
+
 </style>
 </head>
 <body>
@@ -605,6 +695,7 @@ main{min-width:0}
 <div class="flash" id="flash"></div>
 <div class="tip" id="tip"></div>
 <div class="pop" id="pop"></div>
+<div id="rot"><div class="ph">📱</div><b>Tourne ton téléphone</b><span>Amazonia se joue en mode paysage.</span></div>
 <div class="hov" id="hov"><img alt=""></div>
 
 <script src="firebase-app-compat.js"></script>
@@ -2312,7 +2403,20 @@ function renderBoard(){
 }
 function cardHTML(img,w,title,zoom=true,cls=''){ return `<div class="card ${cls}" style="${w?`width:${w}`:''}" ${zoom?`data-zoom="${img}"`:''} title="${esc(title||'')}"><img src="${img}" alt="" loading="lazy"></div>`; }
 
+function renderRiverMob(){
+  const T=UI.T; let h='<div class="mrv">';
+  S.river.forEach((sl,i)=>{ const [f,m]=TRACK.riverCost[i]; let c='';
+    if (sl){ const ok=!!T.river[i], vis=(sl.k==='pr'&&!sl.hidden)||VIEW==='F'; const img=vis?CARD[sl.id].img:(sl.k==='pr'?BACK.pr:BACK.en);
+      c=`<div class="slot ${ok?'tgt':''}" data-river="${i}">${cardHTML(img,'',sl.k==='pr'?`${CARD[sl.id].name} (${CARD[sl.id].type})`:'Enquête face cachée',!ok)}</div>`; }
+    else c='<div class="slot emp"></div>';
+    h+=`<div class="mrc ${i===pressIdx()?'press':i<pressIdx()?'nobuy':''}">${c}<div class="ml">${i===pressIdx()?'🗞️':i<pressIdx()?'🚫':''}${f}🌳 · ${m}$</div></div>`; });
+  h+='</div><div class="mlx"><span class="mll">Luxe<br><b>'+(LUXE_BASE+S.conscience)+' $</b></span>';
+  S.luxe.forEach((id,i)=>{ const ok=!!T.luxe[i]; h+=`<div class="slot ${ok?'tgt':''}" data-luxe="${i}">${cardHTML(CARD[id].img,'',CARD[id].name,!ok)}</div>`; });
+  h+='</div>';
+  $('#river').innerHTML=h;
+}
 function renderRiver(){
+  if (document.body.classList.contains('mob')) return renderRiverMob();
   let h=''; const T=UI.T;
   S.river.forEach((sl,i)=>{
     const x=TRACK.river[i]; const [f,m]=TRACK.riverCost[i];
@@ -2747,6 +2851,7 @@ function hovHide(){ clearTimeout(HOV.t); HOV.el=null; $('#hov').classList.remove
 function hovPlace(){ const h=$('#hov'), r=h.getBoundingClientRect(), W=innerWidth, H=innerHeight;
   let x=HOV.x+24, y=HOV.y-r.height/2; if (x+r.width>W-10) x=HOV.x-24-r.width; y=Math.max(10,Math.min(H-r.height-10,y)); h.style.left=x+'px'; h.style.top=y+'px'; }
 document.addEventListener('mouseover', ev=>{
+  if (document.body.classList.contains('mob')) return;
   const c=ev.target.closest('.card'); if (c===HOV.el) return; hovHide();
   if (!c||c.classList.contains('ph')||c.closest('.hov')) return;
   const img=c.querySelector('img'); if (!img) return;
@@ -2754,6 +2859,7 @@ document.addEventListener('mouseover', ev=>{
   HOV.t=setTimeout(()=>{ const h=$('#hov'), im=h.querySelector('img'); im.onload=()=>{ hovPlace(); h.classList.add('on'); }; im.src=src; if (im.complete){ hovPlace(); h.classList.add('on'); } },800);
 });
 document.addEventListener('mousedown', hovHide);
+document.addEventListener('touchstart', ()=>{ const t=document.getElementById('tip'); if(t) t.style.display='none'; }, {passive:true});
 const tip=$('#tip'); const TIPX={el:null,t:null,ok:false,x:0,y:0};
 document.addEventListener('mousemove', ev=>{ HOV.x=ev.clientX; HOV.y=ev.clientY; if ($('#hov').classList.contains('on')) hovPlace();
   const zEl=ev.target.closest('[data-zone]'); let txt=''; const tx=ev.target.closest('[data-tipx]');
@@ -2968,6 +3074,61 @@ function renderCfg(){ const el=$('#seatcfg'); el.style.display='';
    <button class="btn big mm green cgo" data-start="go"><span class="mi">▶</span><span class="mt">Lancer la partie</span></button>`; }
 function showStart(){ const b=BRAIN||aiBrain(); $('#aiStats').textContent=b.games?`🤖 L’IA a déjà appris de ${b.games} partie(s) · ${(b.roles.F.promos||0)+(b.roles.E.promos||0)} amélioration(s) retenue(s)`:'🤖 L’IA apprend de chaque partie jouée contre elle.'; $('#seatcfg').style.display='none'; const d=readSave(); $('#bResume').disabled=!d; $('#resumeInfo').textContent=d?`${d.S.nb||3} joueurs · manche ${d.S.round} · ${new Date(d.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}`:'aucune partie en cours'; $('#startm').classList.remove('off'); }
 newGame(3); render(); showStart(); setTimeout(brainSync, 800);
+
+/* =========================================================
+   MODE TÉLÉPHONE : colonne à onglets à droite de la carte
+   ========================================================= */
+const MOB={on:false,built:false,tab:'jeu',home:[],lastTurn:null};
+function isPhone(){ return Math.min(innerWidth,innerHeight)<=600 || (matchMedia('(pointer:coarse)').matches && Math.min(innerWidth,innerHeight)<=820 && Math.max(innerWidth,innerHeight)<=1400); }
+function mobBuild(){
+  const side=document.createElement('div'); side.id='mside'; side.dataset.tab=MOB.tab;
+  side.innerHTML=`<div class="mtop"><div class="mtabs"><button data-mtab="jeu"><i>🎲</i><span>Jeu</span></button><button data-mtab="joueurs"><i>👥</i><span>Joueurs</span></button><button data-mtab="infos"><i>🎯</i><span>Objectifs</span></button><button data-mtab="journal"><i>📜</i><span>Journal</span></button></div><button class="btn" data-mob="undo" title="Retour en arrière">↶</button><button class="btn" data-mob="menu">☰</button></div><div class="mrnd" id="mrnd"></div><div class="mbody" id="mbody"></div>`;
+  document.body.appendChild(side); MOB.built=true;
+}
+function mobMove(el,tab,wrapCls){ if(!el) return; MOB.home.push({el,parent:el.parentNode,next:el.nextSibling,wrap:null});
+  let node=el; if (wrapCls){ const w=document.createElement('div'); w.className=wrapCls; MOB.home[MOB.home.length-1].wrap=w; w.appendChild(el); node=w; }
+  node.dataset.mt=tab; $('#mbody').appendChild(node); }
+function mobOn(){
+  if (!MOB.built) mobBuild(); MOB.home=[];
+  { const co=$('#coach'), mr=$('#mrnd'); if(co&&mr){ MOB.home.push({el:co,parent:co.parentNode,next:co.nextSibling}); mr.after(co); } }
+  mobMove($('#abar'),'jeu'); mobMove($('#river'),'jeu','rivWrap'); mobMove($('#handPanel'),'jeu');
+  mobMove($('#sumbar'),'joueurs'); mobMove($('#players'),'joueurs');
+  [...document.querySelectorAll('aside.side > .panel')].forEach(p=>{ if(p.id==='handPanel') return; mobMove(p, p.querySelector('#log')?'journal':'infos'); });
+  document.body.classList.add('mob'); MOB.on=true; mobTab(MOB.tab); if (typeof S!=='undefined'&&S) try{renderRiver()}catch(e){}
+}
+function mobOff(){
+  for (const h of MOB.home.reverse()){ delete h.el.dataset.mt; if (h.next&&h.next.parentNode===h.parent) h.parent.insertBefore(h.el,h.next); else h.parent.appendChild(h.el); if (h.wrap) h.wrap.remove(); }
+  MOB.home=[]; document.body.classList.remove('mob'); MOB.on=false; if (typeof S!=='undefined'&&S) try{renderRiver()}catch(e){}
+}
+function mobTab(t){ MOB.tab=t; const m=$('#mside'); if(!m) return; m.dataset.tab=t; m.querySelectorAll('[data-mtab]').forEach(b=>{ b.classList.toggle('on',b.dataset.mtab===t); if(b.dataset.mtab===t) b.classList.remove('ping'); }); $('#mbody').scrollTop=0; }
+function mobCheck(){
+  const ph=isPhone(); document.body.classList.toggle('portrait', ph && innerHeight>innerWidth);
+  if (ph&&!MOB.on) mobOn(); else if (!ph&&MOB.on) mobOff();
+}
+function mobAfterRender(){
+  if (!MOB.on||!S) return;
+  const r=$('#mrnd'); if (r){ r.textContent=($('#roundLbl')?$('#roundLbl').textContent:'')+' · '+($('#liveLbl')?$('#liveLbl').textContent:''); }
+  // à mon tour, ou quand une action vise la Rivière / ma main : on revient sur l'onglet Jeu
+  const c=S.turn?cur():null, key=S.round+'|'+c+'|'+(S.turn&&S.turn.actions);
+  const mine=c&&localHuman(c)&&!S.over, needs=S.pending.length&&localHuman(pdOwner(S.pending[0]));
+  if ((mine||needs) && MOB.tab!=='jeu' && key!==MOB.lastTurn){ mobTab('jeu'); }
+  MOB.lastTurn=key;
+  if (MOB.tab!=='journal'){ const b=document.querySelector('[data-mtab="journal"]'); }
+}
+(function(){ const r0=render; render=function(){ const out=r0.apply(this,arguments); try{ mobAfterRender(); }catch(e){} return out; }; })();
+document.addEventListener('click',ev=>{ const t=ev.target;
+  const tb=t.closest('[data-mtab]'); if (tb){ mobTab(tb.dataset.mtab); return; }
+  const mb=t.closest('[data-mob]'); if (mb){ if (mb.dataset.mob==='undo') $('#bUndo').click(); else { const m=$('#menu'); if (m.parentNode!==document.body){ document.body.appendChild(m); m.style.cssText='position:fixed;top:36px;right:6px;z-index:900'; $('#bMenu').style.display='none'; } m.classList.toggle('open'); } ev.stopPropagation(); return; }
+},true);
+// appui long = zoom sur une carte (remplace le survol)
+let LP=null;
+document.addEventListener('touchstart',ev=>{ const c=ev.target.closest('.card,[data-zoom],.ocard'); if(!c) return; const img=c.dataset&&c.dataset.zoom||(c.querySelector&&c.querySelector('img')&&c.querySelector('img').getAttribute('src')); if(!img) return;
+  LP={t:setTimeout(()=>{ LP.done=true; showCard(img); if(navigator.vibrate) navigator.vibrate(15); },450),done:false}; },{passive:true});
+['touchend','touchmove','touchcancel'].forEach(k=>document.addEventListener(k,ev=>{ if(!LP) return; clearTimeout(LP.t); if(k==='touchend'&&LP.done){ ev.preventDefault(); } if(k!=='touchmove'||!LP.done) LP=k==='touchend'?null:LP; },{passive:false}));
+document.addEventListener('click',ev=>{ if(LP&&LP.done){ ev.stopPropagation(); ev.preventDefault(); LP=null; } },true);
+addEventListener('resize',()=>{ mobCheck(); });
+addEventListener('orientationchange',()=>setTimeout(mobCheck,250));
+mobCheck();
 </script>
 <script>try{ if('serviceWorker' in navigator && location.protocol==='https:' && window.self===window.top && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}</script>
 </body>
