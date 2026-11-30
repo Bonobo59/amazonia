@@ -908,7 +908,7 @@ const allZ = () => ZONES.map(z=>z.id);
 function flowTargets(){
   if (UI.ask) return UI.ask;
   const f=UI.flow, T={zones:{},arenas:{},river:{},luxe:{},hand:{},buttons:[],prompt:'',hint:''};
-  if (!f) return T;
+  if (!f){ if (S&&S.turn&&!S.over&&!S.pending.length&&!UI.ask&&cur()!=='F'){ const c=cur(), e=S.expl[c]; e.atouts.forEach(id=>{ if (e.money>=atCost(c,id)) T.hand[id]=()=>{ snapshot(); playAtout(c,id,()=>finishEffect()); }; }); } return T; }
   const add=(ids,fn)=>ids.forEach(id=>T.zones[id]=()=>fn(id));
   if (f.owner!=='F'){
     const c=f.owner, e=S.expl[c], adj=explAdj(c);
@@ -950,7 +950,7 @@ function flowTargets(){
         if (e.money<n) return toast(`Il faut ${n} $.`); const from=e.donation; e.money-=n; statM(c,'-Dons à la Fondation',n); e.donation=Math.min(9,e.donation+n+(hasCt(c,'C10')?1:0)); S.flags.donation=true; stepTrack('don',c,from,e.donation); log(`${CAP(NAME(c))} donne ${n} $ à la Fondation (${from} → ${e.donation}).`);
         for (const s of [3,6,9]) if (from<s&&e.donation>=s&&e.meeplesDon.includes(s)){ e.meeplesDon=e.meeplesDon.filter(x=>x!==s); e.meeplesHand++; log(`${CAP(NAME(c))} récupère un meeple (palier ${s}).`); regenerate(3); }
         flowStep(); }});
-      e.atouts.forEach(id=>{ if (e.money>=atCost(c,id)) T.hand[id]=()=>{ playAtout(c,id,()=>flowStep()); }; });
+      // règle du 30/11 : les Atouts se jouent hors action (voir plus bas, sans flux)
       T.prompt=`Cliquez une carte de la Rivière (coût en $ sous l’emplacement), un Bien de luxe (${lc} $), un Atout de votre main (coût en haut à gauche), ou faites un don.`;
     }
     if (f.act==='influencer'){
@@ -1840,6 +1840,7 @@ function topCands(seat){
         L.push({lbl:`${EXPL_ACTIONS[k]} (${v})`, run:()=>{ UI.tok=i; startExplAction(k,v); }}); }
       if (!imp) S.projects.filter(p=>p.side==='E').forEach(p=>L.push({lbl:'Projet', run:()=>{ UI.tok=i; doPact(p.id); }}));
     }
+    e.atouts.forEach(id=>{ if (e.money>=atCost(seat,id)) L.push({lbl:`Atout « ${CARD[id].name} » (sans action)`, run:()=>playAtout(seat,id,()=>finishEffect())}); });
     if (!S.turn.usedRes) for (const kind of ['petrole','or']) if (e.storage[kind]){
       L.push({lbl:`${kind} → $`, run:()=>useResource(kind,'cash')});
       for (const k of Object.keys(EXPL_ACTIONS)) if (S.block!==k) L.push({lbl:`${kind} → ${EXPL_ACTIONS[k]}`, run:()=>startExplAction(k,kind==='or'?2:1,kind)});
@@ -2317,7 +2318,7 @@ const ACT_TIP={
   deforester:'Déforester : par point d’action, retirez 1 jeton Forêt d’une zone adjacente à vos jetons (stocké, max 2) — ou chassez 1 Peuple de la Forêt. Vider une zone vous donne son Or / Pétrole.',
   exploiter:'Exploiter : par point d’action, placez 1 production (Bétail, Coca, Soja) sur une zone vide adjacente.',
   recolter:'Récolter : vendez votre bois stocké (1 $ chacun) ou récoltez tous vos jetons d’un type (Soja 3 $ ; Bétail 2 $ par zone vide adjacente ; Coca 2 $ par jeton Exploitant adjacent ; 1 $ par unité si le jeton est affaibli). La valeur est affichée sur chaque jeton. Les jetons récoltés s’affaiblissent.',
-  acheter:'Acheter : une carte Protecteur de la Rivière (coût en $), un Bien de luxe (10 + Conscience, +1 PV) — seulement sur l’emplacement du jeton presse et à sa droite pour la Rivière, un Atout de votre main, ou un don à la Fondation Amazonie.',
+  acheter:'Acheter : une carte Protecteur de la Rivière (coût en $), un Bien de luxe (10 + Conscience, +1 PV) — seulement sur l’emplacement du jeton presse et à sa droite pour la Rivière, ou un don à la Fondation Amazonie. (Les Atouts se jouent hors action : cliquez-en un dans votre main à tout moment de votre tour, entre deux actions.)',
   influencer:'Influencer : placez 1 meeple dans une Arène (ou déplacez-en un si tous sont posés).',
   reboiser:'Reboiser : placez X jetons Forêt (pris en A) sur des zones vides ou boisées (max 3 par zone).',
   proteger:'Protéger : X fois, placez 1 Peuple de la Forêt sur une zone dense (3 Forêt) ou déplacez-en un vers une zone boisée adjacente.',
@@ -2722,12 +2723,12 @@ const TUTO = [
    <div>${TI('orange_deforester.webp')}<p><b>Déforester</b> : retirer un jeton Forêt d’une zone boisée adjacente (stocké pour être vendu, 2 max), ou chasser un Peuple de la Forêt.</p></div>
    <div>${TI('orange_exploiter.webp')}<p><b>Exploiter</b> : poser une culture (Soja, Bétail ou Coca) sur une zone vide adjacente.</p></div>
    <div>${TI('orange_recolter.webp')}<p><b>Récolter</b> tous les jetons d’un type : le bois stocké (1 $ chacun), le Soja (3 $), le Bétail (2 $ par zone vide adjacente) ou la Coca (2 $ par jeton Exploitant adjacent). Une culture affaiblie ne rapporte plus que 1 $ par unité. La valeur est affichée sur chaque jeton. Une culture récoltée s’affaiblit, puis disparaît.</p></div>
-   <div>${TI('orange_acheter.webp')}<p><b>Acheter</b> : une carte de la Rivière, un Bien de luxe (10 $ + Conscience), un Atout de sa main… ou faire un <b>don</b> à la Fondation Amazonie.</p></div>
+   <div>${TI('orange_acheter.webp')}<p><b>Acheter</b> : une carte de la Rivière, un Bien de luxe (10 $ + Conscience)… ou faire un <b>don</b> à la Fondation Amazonie.</p></div>
    <div>${TI('orange_influencer.webp')}<p><b>Influencer</b> : placer un meeple dans une Arène. Les Atouts se piochent en fin de manche (1 à 3 selon l’alignement médiatique), 5 de chaque type au maximum en main.</p></div></div>
    <p class="tip">« Adjacent » = touchant une zone où tu as déjà un jeton (camp de base, culture, meeple…).</p>` },
  { t:'Cartes des Exploitants', img:['img/cards/at01.webp','img/cards/ct01.webp','img/cards/ob01.webp'], h:`
    <ul><li><b>Cartes Forêt achetées</b> : glissées sous ton plateau, elles donnent des bonus. 3 Animaux donnent 1 ⭐, 2 Personnes retournent un jeton d’action sur sa face verso, et chaque Esprit réduit de 1 $ le coût de tes Atouts.</li>
-   <li><b>Atouts</b> : des coups spéciaux à acheter depuis ta main (5 Atouts max).</li>
+   <li><b>Atouts</b> : des coups spéciaux que tu joues depuis ta main <b>à tout moment de ton tour, sans action</b>, en payant leur prix (5 Atouts max).</li>
    <li><b>Contrats</b> : des défis. Quand tu remplis la condition, le Contrat se glisse sous une action et la <b>renforce pour toujours</b>. Tous les 3 Contrats : 1 ⭐. Tu peux garder 5 Contrats en main.</li>
    <li><b>Objectifs</b> : former un motif précis sur le plateau, dans n’importe quel sens. Tous les participants gagnent de l’argent, et l’Objectif devient une nouvelle action.</li></ul>` },
  { t:'Le tour de la Forêt', img:['img/boards/foret.webp'], h:`
