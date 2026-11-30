@@ -96,6 +96,12 @@ main{min-width:0}
 .abar .hint{font-size:12px;color:var(--mut)}
 .tokpick{display:flex;gap:4px}
 .tokpick{display:grid!important;grid-template-columns:repeat(3,36px);gap:3px}
+.acol{display:inline-flex;flex-direction:column;align-items:center;gap:3px;vertical-align:top}
+.aslots{display:flex;gap:3px;justify-content:center}
+.aslot{display:flex;align-items:center;gap:1px;height:30px;min-width:34px;padding:0 4px;border-radius:7px;border:1px solid #ffffff33;background:#ffffff12;color:#fff;font-weight:800;font-size:12px;cursor:pointer}
+.aslot img{height:24px}
+.aslot:hover:not(:disabled){background:#f4d27a33;border-color:#f4d27a}
+.aslot:disabled{opacity:.28;cursor:default}
 .tokpick button{background:none;border:2px solid transparent;border-radius:50%;padding:0;width:36px;height:36px}
 .tokpick button img{width:100%}
 .tokpick button.sel{border-color:#fff}
@@ -2353,6 +2359,11 @@ const ACT_TIP={
 function abtn(ico,lbl,attrs,dis=false){ const k=ico.replace(/^[a-z]+_/,''); return `<span class="abw" data-tipx="${esc(ACT_TIP[k]||lbl)}">${abtn0(ico,lbl,attrs,dis)}</span>`; }
 function abtn0(ico,lbl,attrs,dis=false){ const col=COLOR[ico.startsWith('foret')?'F':ico.split('_')[0]]||'#333'; return `<button class="btn abtn" style="--pc:${col}" ${attrs} ${dis?'disabled':''}><img src="img/ico/${ico}.webp" alt=""><span>${lbl}</span></button>`; }
 const halfImg=(id,side)=>`img/cards/obb${side==='F'?'F':'E'}${id.slice(3)}.webp`;
+function slotRow(items){ return `<div class="aslots">${items.map(o=>`<button class="aslot" ${o.attrs} ${o.dis?'disabled':''} title="${esc(o.tip)}">${o.html}</button>`).join('')}</div>`; }
+function acol(btnHtml, items){ return `<span class="acol">${btnHtml}${slotRow(items)}</span>`; }
+function eSlots(seat, attrs, disFn){ const e=S.expl[seat], seen={}; const L=[]; e.tokens.forEach((t,i)=>{ if(!t.used && seen[t.v]===undefined){ seen[t.v]=i; } });
+  return Object.keys(seen).sort().map(v=>({attrs:`${attrs} data-i="${seen[v]}"`, dis:disFn(+v), tip:`Jouer avec un jeton de force ${v}`, html:`<img src="${TOK(seat+'_action_'+(+v===2?'v':'r'))}">`})); }
+function fSlots(attrs, disFn){ return [1,2,3].map(n=>({attrs:`${attrs} data-n="${n}"`, dis:disFn(n), tip:`Force ${n} (${n} jeton${n>1?'s':''} pris en A)`, html:`<b>${n}</b><img src="${TOK('foret_r')}">`})); }
 function pbtn(id,seat,attrs,dis){ const col=COLOR[seat==='F'?'F':seat]; return `<button class="btn abtn pbtn" style="--pc:${col}" ${attrs} ${dis?'disabled':''} title="${esc(seat==='F'?OBJ[id].actF.lbl:OBJ[id].actE.lbl)}"><img src="${halfImg(id,seat==='F'?'F':'E')}"><span>Projet</span></button>`; }
 function btn(lbl,attrs,cls='',dis=false,title=''){ return `<button class="btn ${cls}" ${attrs} ${dis?'disabled':''} title="${esc(title)}">${lbl}</button>`; }
 
@@ -2410,9 +2421,9 @@ function renderBar(){
     const F=S.forest, done=S.turn.actions>=2;
     h=`<div class="row">${who('F',`Actions ${S.turn.actions}/2`)}
       <div class="fxrow">${[1,2,3].map(n=>`<button class="fxpile ${UI.fx===n?'sel':''}" data-a="fx" data-n="${n}" ${F.A<n?'disabled':''} title="Force ${n} : ${n} jeton(s) pris en A">${Array.from({length:n},(_,i)=>`<img src="${TOK('foret_r')}" style="bottom:${5+i*8}px">`).join('')}</button>`).join('')}</div>
-      ${Object.entries(FOREST_ACTIONS).map(([k,l])=>abtn('foret_'+k,l,`data-a="fact" data-k="${k}"`,done||!UI.fx||F.A<UI.fx||(k==='mobiliser'&&!S.river.some((r,i)=>r&&TRACK.riverCost[i][0]===UI.fx&&(r.k==='pr'||i<pubSlots()))))).join('')}
-      ${S.projects.filter(p=>p.side==='F').map(p=>pbtn(p.id,'F',`data-a="pact" data-id="${p.id}"`,done||!UI.fx||F.A<UI.fx)).join('')}
-      ${F.events.map(id=>btn('⚠ '+esc(CARD[id].name),`data-a="fev" data-id="${id}"`,'warn',done||!UI.fx||F.A<UI.fx)).join('')}
+      ${Object.entries(FOREST_ACTIONS).map(([k,l])=>{ const bad=n=>done||F.A<n||(k==='mobiliser'&&!S.river.some((r,i)=>r&&TRACK.riverCost[i][0]===n&&(r.k==='pr'||i<pubSlots()))); return acol(abtn('foret_'+k,l,`data-a="fact" data-k="${k}"`,!UI.fx||bad(UI.fx)), fSlots(`data-a="fact" data-k="${k}"`, bad)); }).join('')}
+      ${S.projects.filter(p=>p.side==='F').map(p=>acol(pbtn(p.id,'F',`data-a="pact" data-id="${p.id}"`,done||!UI.fx||F.A<UI.fx), fSlots(`data-a="pact" data-id="${p.id}"`, n=>done||F.A<n))).join('')}
+      ${F.events.map(id=>acol(btn('⚠ '+esc(CARD[id].name),`data-a="fev" data-id="${id}"`,'warn',done||!UI.fx||F.A<UI.fx), fSlots(`data-a="fev" data-id="${id}"`, n=>done||F.A<n))).join('')}
       <span class="spacer"></span>${backBtn()}${btn('Fin du tour','data-a="endturn"','pri')}</div>`;
     b.innerHTML=h; return;
   }
@@ -2430,8 +2441,8 @@ function renderBar(){
   h=`<div class="row">${who(seat,`Actions ${S.turn.actions}/2${notes?' · '+notes:''}`)}
     <div class="tokpick">${e.tokens.map((t,i)=>`<button data-a="${t.used==='bloque'?'blk':'tok'}" data-i="${i}" data-tok="${seat}-${i}" class="${UI.tok===i?'sel':''} ${t.used==='bloque'?'blk':''}" ${(t.used&&t.used!=='bloque')||(!canAct&&t.used!=='bloque')?'disabled':''} ${t.used==='bloque'?`data-tipx="Jeton supprimé pour cette manche par le Dendrobate (carte du Protecteur)."`:`title="Jeton ${t.v}"`}><img src="${TOK(`${seat}_action_${t.v===1?'r':'v'}`)}"></button>`).join('')}</div>
     ${res}
-    ${Object.entries(EXPL_ACTIONS).map(([k,l])=>abtn(seat+'_'+k,l,`data-a="eact" data-k="${k}"`,UI.tok===null||!canAct||S.block===k||(imp&&imp[0]!==k))).join('')}
-    ${S.projects.filter(p=>p.side==='E').map(p=>pbtn(p.id,seat,`data-a="pact" data-id="${p.id}"`,UI.tok===null||!canAct||!!imp)).join('')}
+    ${Object.entries(EXPL_ACTIONS).map(([k,l])=>{ const bad=()=>!canAct||S.block===k||(imp&&imp[0]!==k); return acol(abtn(seat+'_'+k,l,`data-a="eact" data-k="${k}"`,UI.tok===null||bad()), eSlots(seat,`data-a="eact" data-k="${k}"`,bad)); }).join('')}
+    ${S.projects.filter(p=>p.side==='E').map(p=>acol(pbtn(p.id,seat,`data-a="pact" data-id="${p.id}"`,UI.tok===null||!canAct||!!imp), eSlots(seat,`data-a="pact" data-id="${p.id}"`,()=>!canAct||!!imp))).join('')}
     ${endAsk?`<span class="prompt">Actions terminées : joue un Atout depuis ta main ou termine ton tour.</span>`:''}
     <span class="spacer"></span>${backBtn()}${canEnd?btn('Fin du tour','data-a="endturn"','pri'):''}</div>`;
   b.innerHTML=h;
@@ -2664,15 +2675,15 @@ document.addEventListener('click', ev=>{
     if (k==='endshow'){ return showEnd(); }
     if (k==='new'){ closeModal(); UNDO=[]; newGame(S.nb); return render(); }
     if (k==='tok'){ UI.tok=+a.dataset.i; return render(); }
-    if (k==='eact') return startExplAction(a.dataset.k, S.expl[cur()].tokens[UI.tok].v);
+    if (k==='eact'){ if (a.dataset.i!==undefined) UI.tok=+a.dataset.i; if (UI.tok===null||UI.tok===undefined) return; return startExplAction(a.dataset.k, S.expl[cur()].tokens[UI.tok].v); }
     if (k==='rsel'){ UI.resSel = UI.resSel===a.dataset.k?null:a.dataset.k; return render(); }
     if (k==='res'){ UI.resSel=null; return useResource(a.dataset.k, a.dataset.mode); }
     if (k==='xact'){ const kind=UI.extra; UI.extra=null; return startExplAction(a.dataset.k, kind==='or'?2:1, kind); }
     if (k==='xcancel'){ UI.extra=null; return render(); }
-    if (k==='pact') return doPact(a.dataset.id);
+    if (k==='pact'){ if (a.dataset.i!==undefined) UI.tok=+a.dataset.i; if (a.dataset.n!==undefined) UI.fx=+a.dataset.n; return doPact(a.dataset.id); }
     if (k==='fx'){ UI.fx=+a.dataset.n; return render(); }
-    if (k==='fact'){ const X=UI.fx; UI.fx=null; return startForestAction(a.dataset.k, X); }
-    if (k==='fev'){ const X=UI.fx; UI.fx=null; return startForestAction(null, X, a.dataset.id); }
+    if (k==='fact'){ const X=a.dataset.n!==undefined?+a.dataset.n:UI.fx; UI.fx=null; if(!X) return; return startForestAction(a.dataset.k, X); }
+    if (k==='fev'){ const X=a.dataset.n!==undefined?+a.dataset.n:UI.fx; UI.fx=null; if(!X) return; return startForestAction(null, X, a.dataset.id); }
     if (k==='tb'){ const o=UI.T.buttons[+a.dataset.i]; if (o&&o.fn){ o.fn(); } return; }
     if (k==='endflow') return endFlow();
     if (k==='endturn') return endTurn();
@@ -2868,22 +2879,22 @@ const COACH=[
  {t:'La Rivière', next:true, hl:['#river'], txt:()=>`La <b>Rivière</b> propose 5 cartes, avec leur coût en dessous (1 à 5).<br>Les Exploitants les <b>achètent</b> pour des bonus. La Forêt les <b>active</b> (Mobiliser) pour leur effet.`},
  {t:'Objectifs, Événement, Fresque', next:true, hl:['#objs','#evpanel','#frpanel'], txt:()=>`<b>Objectifs</b> : des motifs à former sur la carte, dans n’importe quel sens.<br><b>Événement</b> : il se révèle quand les Exploitants dépensent 3 Or ou Pétrole, et devient une arme pour la Forêt.<br><b>Fresque</b> : la Forêt la remplit avec les cartes qu’elle active.`},
  // ---- Orange
- {t:'Exploitant 1 · jeton', seat:'orange', hl:['[data-a="tok"]'], wait:()=>UI.tok!=null||UI.flow, txt:()=>`C’est au tour de l’<b>Exploitant 1</b>. Un Exploitant fait <b>2 actions</b> par tour avec ses jetons d’action.<br>Un jeton <b>①</b> réalise 1 possibilité, un jeton <b>②</b> en réalise 2.<br>👉 <b>Clique un jeton ①</b> dans la barre.`},
+ {t:'Exploitant 1 · jeton', seat:'orange', only:{a:'eact',k:'deforester'}, hl:['.aslot[data-a="eact"][data-k="deforester"]'], wait:()=>UI.flow&&UI.flow.act==='deforester', txt:()=>`C’est au tour de l’<b>Exploitant 1</b>. Un Exploitant fait <b>2 actions</b> par tour avec ses jetons d’action.<br>Un jeton <b>①</b> réalise 1 possibilité, un jeton <b>②</b> en réalise 2.<br>Sous chaque action, une case par force disponible : un clic choisit l’action et sa force d’un coup.<br>👉 Clique la case <b>①</b> sous <b>Déforester</b>.`},
  {t:'Déforester', seat:'orange', only:{a:'eact',k:'deforester'}, hl:['[data-a="eact"][data-k="deforester"]'], wait:()=>UI.flow&&UI.flow.act==='deforester', txt:()=>`👉 Choisis l’action <b>Déforester</b>.`},
  {t:'Déforester', seat:'orange', hl:['#board'], wait:()=>!UI.flow&&tActs()>=1, txt:()=>`👉 Clique une <b>zone surlignée en rouge</b>, c’est-à-dire boisée et adjacente à tes pièces.<br>Le bois retiré va dans ta <b>zone de stockage</b> (2 au maximum). Tu pourras le vendre avec Récolter.<br>Si tu vides un gisement, tu prends son Or ou son Pétrole !`},
- {t:'Exploiter', seat:'orange', only:{a:'eact',k:'exploiter'}, hl:['[data-a="tok"]','[data-a="eact"][data-k="exploiter"]'], wait:()=>UI.flow&&UI.flow.act==='exploiter', txt:()=>`Deuxième action.<br>👉 Clique un autre jeton, puis <b>Exploiter</b>.`},
+ {t:'Exploiter', seat:'orange', only:{a:'eact',k:'exploiter'}, hl:['.aslot[data-a="eact"][data-k="exploiter"]'], wait:()=>UI.flow&&UI.flow.act==='exploiter', txt:()=>`Deuxième action.<br>👉 Clique une case sous <b>Exploiter</b>.`},
  {t:'Exploiter', seat:'orange', hl:['#abar','#board'], wait:()=>tSeat()!=='orange', txt:()=>`👉 Choisis une culture dans la barre, puis clique une <b>zone vide</b> adjacente.<br>À la récolte :<br>• <b>Soja</b> : 3 $.<br>• <b>Bétail</b> : 2 $ par zone vide adjacente.<br>• <b>Coca</b> : 2 $ par jeton Exploitant adjacent.<br>(1 $ par unité si le jeton est affaibli ; la valeur est affichée sur le jeton.)${S.turn&&tActs()>=2&&tRes('orange')?`<br><br>💡 Tu as un <b>Or/Pétrole</b> : clique-le pour une 3ᵉ action ou pour le vendre. Sinon, clique <b>Fin du tour</b>. Attention, chaque jeton dépensé rapproche un Événement pour la Forêt !`:''}`},
  // ---- Bleu
- {t:'Exploitant 2 · Acheter', seat:'bleu', only:{a:'eact',k:'acheter'}, hl:['[data-a="tok"]','[data-a="eact"][data-k="acheter"]'], wait:()=>UI.flow&&UI.flow.act==='acheter', txt:()=>`Au tour de l’<b>Exploitant 2</b>, le rival du premier.<br>👉 Clique un jeton, puis <b>Acheter</b>.`},
+ {t:'Exploitant 2 · Acheter', seat:'bleu', only:{a:'eact',k:'acheter'}, hl:['.aslot[data-a="eact"][data-k="acheter"]'], wait:()=>UI.flow&&UI.flow.act==='acheter', txt:()=>`Au tour de l’<b>Exploitant 2</b>, le rival du premier.<br>👉 Clique une case sous <b>Acheter</b>.`},
  {t:'Acheter une carte', seat:'bleu', hl:['#river'], wait:()=>!UI.flow&&tActs()>=1, txt:()=>`👉 Clique une carte de la <b>Rivière</b> que tu peux payer (tu as <b>${S.expl.bleu.money} $</b>).<br>Elle se glisse sous ton plateau :<br>• <b>3 Animaux</b> donnent 1 ⭐ ;<br>• <b>2 Personnes</b> retournent un jeton d’action sur sa face ② ;<br>• chaque <b>Esprit</b> réduit de 1 $ le coût de tes Atouts.`},
- {t:'Influencer', seat:'bleu', only:{a:'eact',k:'influencer'}, hl:['[data-a="tok"]','[data-a="eact"][data-k="influencer"]'], wait:()=>UI.flow&&UI.flow.act==='influencer', txt:()=>`👉 Jeton, puis <b>Influencer</b>.`},
+ {t:'Influencer', seat:'bleu', only:{a:'eact',k:'influencer'}, hl:['.aslot[data-a="eact"][data-k="influencer"]'], wait:()=>UI.flow&&UI.flow.act==='influencer', txt:()=>`👉 Clique une case sous <b>Influencer</b>.`},
  {t:'Les Arènes', seat:'bleu', hl:['#abar','#board'], wait:()=>tSeat()!=='bleu', txt:()=>`👉 Place un meeple dans une <b>Arène</b>.<br>En fin de manche, le camp <b>majoritaire</b> de chaque Arène déplace l’Alignement vers lui : à <b>gauche</b> pour le Protecteur, à <b>droite</b> pour les Exploitants. Les Alignements changent les règles : gains des Objectifs, zones boisées minimum, Atouts piochés et place du <b>jeton presse</b> 🗞️ (les Exploitants n’achètent qu’à partir de lui dans la Rivière).`},
  {t:'Compléter la Rivière', hl:['#abar','#river'], wait:()=>!S.pending.length, txt:()=>`L’Exploitant 2 a pris une carte : la Rivière se décale et la <b>Forêt</b> comble le trou.<br>👉 Choisis une carte Forêt du paquet, ou glisse une de tes Enquêtes (1 au maximum).`},
  // ---- Forêt
- {t:'Tour de la Forêt · force', seat:'F', hl:['[data-a="fx"]','#sum-F'], wait:()=>UI.fx||UI.flow, txt:()=>`Au tour de <b>la Forêt</b>. Elle n’a pas de jetons d’action : elle prend <b>1, 2 ou 3 jetons Forêt</b> dans sa réserve <b>A</b>. Leur nombre est la <b>force X</b> de l’action.<br>👉 Clique la <b>pile de 2 jetons</b>.`},
+ {t:'Tour de la Forêt · force', seat:'F', only:{a:'fact',k:'reboiser'}, hl:['.aslot[data-a="fact"][data-k="reboiser"]','#sum-F'], wait:()=>UI.flow&&UI.flow.act==='reboiser', txt:()=>`Au tour de <b>la Forêt</b>. Elle n’a pas de jetons d’action : elle prend <b>1, 2 ou 3 jetons Forêt</b> dans sa réserve <b>A</b>. Leur nombre est la <b>force X</b> de l’action.<br>👉 Clique la case <b>2</b> sous <b>Reboiser</b>.`},
  {t:'Reboiser', seat:'F', only:{a:'fact',k:'reboiser'}, hl:['[data-a="fact"][data-k="reboiser"]'], wait:()=>UI.flow&&UI.flow.act==='reboiser', txt:()=>`👉 Choisis <b>Reboiser</b>.`},
  {t:'Reboiser', seat:'F', hl:['#board'], wait:()=>!UI.flow&&tActs()>=1, txt:()=>`👉 Clique X zones vides ou boisées pour replanter des jetons Forêt (3 au maximum par zone).<br>Les Exploitants ne peuvent déforester que ce qui touche leurs pièces : replante en priorité près d’eux !`},
- {t:'Militer', seat:'F', only:{a:'fact',k:'militer'}, hl:['[data-a="fx"]','[data-a="fact"][data-k="militer"]'], wait:()=>UI.flow&&UI.flow.act==='militer', txt:()=>`Deuxième action.<br>👉 Clique la pile de <b>1 jeton</b>, puis <b>Militer</b>.`},
+ {t:'Militer', seat:'F', only:{a:'fact',k:'militer'}, hl:['.aslot[data-a="fact"][data-k="militer"]'], wait:()=>UI.flow&&UI.flow.act==='militer', txt:()=>`Deuxième action.<br>👉 Clique la case <b>1</b> sous <b>Militer</b>.`},
  {t:'Militer', seat:'F', hl:['#abar','#board','#sum-F'], wait:()=>tSeat()!=='F', txt:()=>`👉 Place un <b>Peuple</b> dans une Arène pour contrer les Exploitants, ou pioche une Enquête.<br>⚠ Les jetons utilisés passent en <b>B</b>. En fin de manche, C revient en A et B passe en C : un jeton dépensé met <b>deux manches</b> à revenir. Gère tes forces !`},
  // ---- jeu libre
  {t:'À toi de jouer', wait:()=>!S.turn&&!S.pending.length, txt:()=>{ const s=tSeat(); const tip=!s?'':s==='F'?`<b>Protéger</b> pose un Peuple sur une zone dense, qu’on ne peut alors plus déforester. <b>Résister</b> affaiblit les cultures voisines d’un Peuple.`:`Essaie <b>Récolter</b> pour vendre ton bois ou tes cultures. <b>Influencer</b> peut aussi piocher des <b>Contrats</b> : quand tu en remplis un, il renforce une action pour toujours.`;
@@ -2909,7 +2920,7 @@ function tutTick(){
   if (mine&&s.only) document.querySelectorAll(`[data-a="${s.only.a}"]`).forEach(x=>{ if(x.dataset.k!==s.only.k){ x.disabled=true; x.classList.add('tutoff'); } });
   box.style.display=''; const pd=S.pending[0]; box.classList.toggle('cleft',!!pd&&/^discard/.test(pd.type));
   box.innerHTML=`<div class="chd"><span class="cst">Tutoriel · ${TUT.i+1}/${COACH.length}</span><button class="cx" data-coach="quit" title="Quitter le tutoriel">✕</button></div>
-   <h3>${s.t}</h3><div class="ctx">${tutPend(s)}${s.txt()}</div>
+   <h3>${s.t}</h3><div class="ctx">${tutPend(s)}${s.txt()}${(S&&S.turn&&!S.pending.length&&!UI.flow&&cur()!=='F'&&S.turn.actions>=2&&canPlayAt(cur()))?'<br><br>✅ Tes 2 actions sont faites. Tu peux encore jouer un <b>Atout</b> de ta main (sans action), puis clique <b>Fin du tour</b>.':''}</div>
    <div class="cbt">${s.next?`<button class="btn pri" data-coach="next">Suivant ›</button>`:''}${s.end?`<button class="btn pri" data-coach="ai">Continuer contre l’IA</button><button class="btn" data-coach="menu">Menu</button>`:''}</div>`;
 }
 document.addEventListener('pointerdown',e=>{ const h=e.target.closest('#coach .chd'); if(!h||e.target.closest('.cx')) return; const box=$('#coach'), r=box.getBoundingClientRect(), dx=e.clientX-r.left, dy=e.clientY-r.top;
