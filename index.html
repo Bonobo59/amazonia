@@ -41,7 +41,7 @@ button{font:inherit;cursor:pointer}
 .dd button:disabled{opacity:.35}
 .dd hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 
-.wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;padding:14px 16px;max-width:1800px;margin:0 auto}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:16px;padding:14px 16px;max-width:1800px;margin:0 auto}
 @media (max-width:1100px){.wrap{grid-template-columns:1fr}}
 main{min-width:0}
 
@@ -105,6 +105,8 @@ main{min-width:0}
 .boardWrap{container-type:inline-size;position:relative}
 .board{position:relative;width:100%;aspect-ratio:2212/1671;background:url(img/boards/central.webp) center/100% 100% no-repeat;border-radius:1cqw;box-shadow:0 10px 30px #0008}
 .t{position:absolute;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 .2cqw .15cqw #000b)}
+.hvb.hvbc{background:#9fe0a0;border-color:#1f6b2a}
+.hvb small{font-size:.8cqw;margin-left:.2cqw;color:#1f6b2a}
 .hvb{position:absolute;transform:translate(40%,-125%);z-index:8;pointer-events:none;background:#f4d27a;color:#3a2a08;border:.15cqw solid #6b4b12;border-radius:1cqw;padding:.05cqw .45cqw;font:700 1.25cqw/1.2 system-ui,sans-serif;box-shadow:0 .15cqw .3cqw #0008}
 .t img{width:100%;display:block}
 .hexhit{position:absolute;transform:translate(-50%,-50%);width:11.3cqw;height:9.79cqw;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);z-index:5}
@@ -679,7 +681,7 @@ const sumv = o => Object.values(o).reduce((a,b)=>a+b,0);
 let S, UNDO = [], VIEW = 'orange', MANUAL = false;
 let UI = { tok:null, flow:null, T:{zones:{},arenas:{},river:{},luxe:{},hand:{},buttons:[]} };   // état d'interface (non sauvegardé)
 
-function newGame(nb){ if (typeof UI!=="undefined"&&UI) UI.endShown=false; PREVM=null; DISPVP={}; DISPDON={};
+function newGame(nb){ if (typeof UI!=="undefined"&&UI) UI.endShown=false; FPEND={A:0,B:0,C:0}; PREVM=null; DISPVP={}; DISPDON={};
   nb = nb || (S&&S.nb) || 3; applyLayout(nb);
   const seats = nb===4 ? ['F','orange','bleu','blanc'] : ['F','orange','bleu']; EXPL = seats.slice(1);
   const s = {
@@ -731,7 +733,7 @@ function markInfo(){ UI.needSnap=true; }
 function takeCheckpoint(){ if (UI.needSnap && !S.pending.length && !UI.flow && !UI.ask && !UI.extra){ TURNSNAP=JSON.stringify(S); UNDO=[]; UI.needSnap=false; } }
 function backToCheckpoint(){ // annule la dernière action (sans revenir avant une pioche / une révélation)
   if (!UNDO.length) return toast('Rien à annuler depuis le début du tour (ou la dernière pioche).');
-  S=JSON.parse(UNDO.pop()); UI={tok:null,flow:null}; PREVM=null; VIEW=cur()||VIEW; render(); toast('Dernière action annulée.'); }
+  S=JSON.parse(UNDO.pop()); UI={tok:null,flow:null}; PREVM=null; FPEND={A:0,B:0,C:0}; VIEW=cur()||VIEW; render(); toast('Dernière action annulée.'); }
 function snapshot(){ if(SIM) return; UNDO.push(JSON.stringify(S)); if(UNDO.length>60) UNDO.shift(); }
 function undo(){ return backToCheckpoint(); }
 function oldUndo(){ if(!UNDO.length) return toast('Rien à annuler.'); S = JSON.parse(UNDO.pop()); UI={tok:null,flow:null}; render(); toast('Action annulée.'); }
@@ -1106,13 +1108,15 @@ function placeForestMeepleArenas(n, title, then){
 function lowerAlign(a, why){ if (S.align[a]<2){ S.align[a]++; log(`Alignement ${ARENA_LABEL[a]} : un cran vers le Protecteur, à gauche (${why}).`, true); } else log(`Alignement ${ARENA_LABEL[a]} déjà tout à gauche.`); }
 const DIRS=[[0,235],[197.5,117.5],[197.5,-117.5]];
 function lineThrough(id, d){ const z=ZB[id], [dx,dy]=DIRS[d], L=Math.hypot(dx,dy); return ZONES.filter(o=>Math.abs((o.x-z.x)*dy-(o.y-z.y)*dx)/L<25).map(o=>o.id); }
+function harvestBonus(id){ const p=Z(id).piece; if(!p||p.type!=='prod') return 0; const c=p.owner, k=p.kind; let b=0;
+  if ((k==='coca'&&hasCt(c,'C01'))||(k==='soja'&&hasCt(c,'C02'))||(k==='betail'&&hasCt(c,'C03'))) b++;
+  if (ZB[id].kind==='oil'&&hasCt(c,'C07')) b+=1; if (ZB[id].kind==='mine'&&hasCt(c,'C08')) b+=2; return b; }
 function harvestKind(c, k){
   const e=S.expl[c]; let tot=0;
   const T2=S.turn&&cur()===c?tct():null; let strong=0, bonus=0;
   prodZones(k).filter(id=>Z(id).piece.owner===c).forEach(id=>{ const v=harvestValue(id); if(k!=='soja'&&!v) return;
     if (T2){ if(k==='coca'&&tokensAround(id)>=3) T2.flags.C01=true; if(k==='betail'&&emptyRegionFrom(id)>=3) T2.flags.C03=true; if(k==='soja'&&!Z(id).piece.weak) strong++; }
-    if ((k==='coca'&&hasCt(c,'C01'))||(k==='soja'&&hasCt(c,'C02'))||(k==='betail'&&hasCt(c,'C03'))) bonus++;
-    if (ZB[id].kind==='oil'&&hasCt(c,'C07')) bonus+=1; if (ZB[id].kind==='mine'&&hasCt(c,'C08')) bonus+=2;
+    bonus+=harvestBonus(id);
     tot+=v; weaken(id); });
   if (T2){ if(strong>=3) T2.flags.C02=true; if(!T2.kinds.includes(k)) T2.kinds.push(k); }
   if (bonus){ tot+=bonus; log(`Contrats : +${bonus} $ sur la récolte.`); }
@@ -2161,7 +2165,11 @@ function anchorRect(a){
   if (a.zone){ const b=$('#board').getBoundingClientRect(), z=ZB[a.zone]; const x=b.left+b.width*z.x/BW, y=b.top+b.height*z.y/BH; return {x,y}; }
   const el=document.querySelector(a.sel)||(a.alt&&document.querySelector(a.alt)); if (!el) return null; const r=el.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2,el};
 }
-let DISPVP={}, DISPDON={}, PREVM=null;
+let DISPVP={}, DISPDON={}, PREVM=null, FPEND={A:0,B:0,C:0};
+const FREAL=k=>{ const F=S.forest; return k==='A'?F.A:k==='B'?F.B+sumv(F.onAct):F.C; };
+const FANIMQ=k=>(typeof ANIM==='undefined'?0:ANIM.reduce((n,a)=>n+((a.from&&a.from.sel)===`#sum-F .c-${k}`?1:0)-((a.to&&a.to.sel)===`#sum-F .c-${k}`?1:0),0));
+const FSHOW=k=>Math.max(0,FREAL(k)+(FPEND[k]||0)+FANIMQ(k));
+function updF(k){ const el=document.querySelector(`[data-fc="${k}"]`); if(el) el.textContent=FSHOW(k); }
 /* ---------- Pop-ups animées (file d'attente) ---------- */
 let POPQ=[], POPON=false;
 function popup(o){ if(SIM||FAST) return; POPQ.push(o); if(!POPON){ POPON=true; setTimeout(nextPop,60); } }
@@ -2209,20 +2217,22 @@ function runAnims(){
       return;
     }
     const f=anchorRect(a.from), t=anchorRect(a.to); if(!f||!t) return;
+    const fk=((a.from&&a.from.sel)||'').match(/#sum-F \.c-([ABC])/), tk=((a.to&&a.to.sel)||'').match(/#sum-F \.c-([ABC])/);
+    if (fk){ FPEND[fk[1]]++; updF(fk[1]); } if (tk){ FPEND[tk[1]]--; updF(tk[1]); }
     let hid = a.to.hideSel ? document.querySelector(a.to.hideSel) : (a.to.hide ? document.querySelector(`.t[data-zt="${a.to.zone}"]`) : null), num=null;
     if (!hid && a.to.zone) hid=nth([...document.querySelectorAll(`.t[data-fz="${a.to.zone}"]`)],'z'+a.to.zone);
     else if (!hid && t.el){
       if (t.el.matches('.arena[data-arena]')) hid=nth([...document.querySelectorAll(`[data-am="${t.el.dataset.arena}-${t.el.dataset.side}"] img`)],'a'+t.el.dataset.arena+t.el.dataset.side);
       else if (/^#frp-/.test(a.to.sel||'')) hid=t.el;
-      else { num=numNode(t.el); if (num){ num.textContent=Math.max(0,parseInt(num.textContent)-1); } }
+      else if (!tk) { num=numNode(t.el); if (num){ num.textContent=Math.max(0,parseInt(num.textContent)-1); } }
     }
     if (hid) hid.style.opacity=0;
     const bw=$('#board').getBoundingClientRect().width, size=a.size||Math.max(26,bw*0.045);
     const im=document.createElement('img'); im.src=a.img; im.className='flyer';
     im.style.cssText=`width:${size}px;left:${f.x-size/2}px;top:${f.y-size/2}px`;
     document.body.appendChild(im);
-    setTimeout(()=>{ im.style.left=(t.x-size/2)+'px'; im.style.top=(t.y-size/2)+'px'; im.style.transform='scale(.7)'; }, 40+(a.delay||0)+i*120);
-    setTimeout(()=>{ im.remove(); if(hid) hid.style.opacity=1; if(num&&num.isConnected) num.textContent=parseInt(num.textContent)+1; if(t.el){ t.el.classList.remove('bump'); void t.el.offsetWidth; t.el.classList.add('bump'); } }, 900+(a.delay||0)+i*120);
+    setTimeout(()=>{ if(fk){ FPEND[fk[1]]--; updF(fk[1]); } im.style.left=(t.x-size/2)+'px'; im.style.top=(t.y-size/2)+'px'; im.style.transform='scale(.7)'; }, 40+(a.delay||0)+i*120);
+    setTimeout(()=>{ im.remove(); if(tk){ FPEND[tk[1]]++; updF(tk[1]); } if(hid) hid.style.opacity=1; if(num&&num.isConnected) num.textContent=parseInt(num.textContent)+1; if(t.el){ t.el.classList.remove('bump'); void t.el.offsetWidth; t.el.classList.add('bump'); } }, 900+(a.delay||0)+i*120);
   });
 }
 
@@ -2237,7 +2247,7 @@ function stackHTML(z){
   for (let i=0;i<st.forest;i++) layers.push({src:TOK('foret_r'),w:4.6,fz:z.id});
   let h='', y=0;
   layers.forEach((l,i)=>{ h+=`<div class="t" ${l.zt?`data-zt="${l.zt}"`:''} ${l.fz?`data-fz="${l.fz}"`:''} style="left:${c.x}%;top:${c.y}%;width:${l.w}cqw;margin-top:${-y}cqw;z-index:${i+1}"><img src="${l.src}"></div>`; y+=1.15; });
-  if (st.piece && st.piece.type==='prod') h+=`<div class="hvb" style="left:${c.x}%;top:${c.y}%" title="Valeur de récolte">${harvestValue(z.id)}$</div>`;
+  if (st.piece && st.piece.type==='prod'){ const hv=harvestValue(z.id), hb=(hv||st.piece.kind==='soja')?harvestBonus(z.id):0; h+=`<div class="hvb${hb?' hvbc':''}" style="left:${c.x}%;top:${c.y}%" title="Valeur de récolte${hb?` : ${hv} $ + ${hb} $ de Contrats`:''}">${hv+hb}$${hb?`<small>+${hb}</small>`:''}</div>`; }
   if (st.meeple) h+=`<div class="t" data-mz="${z.id}" style="left:${c.x}%;top:${c.y}%;width:3.4cqw;margin-top:${-y+0.35}cqw;z-index:9"><img src="${TOK('foret_meeple_r')}"></div>`;
   return h;
 }
@@ -2297,9 +2307,9 @@ function renderSum(){
     <div class="cycle">
       <svg viewBox="0 0 210 118" class="cyarr"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#fff"/></marker></defs>
         <path d="M92,36 Q112,16 128,16" marker-end="url(#ah)"/><path d="M160,44 L160,64" marker-end="url(#ah)"/><path d="M134,96 Q108,100 96,82" marker-end="url(#ah)"/></svg>
-      <div class="cyn cyA c-A" title="Jetons disponibles cette manche (A)">${tk('A')}<b>${F.A}</b><i class="cyl">cette manche</i></div>
-      <div class="cyn cyB c-B" title="Jetons utilisés (B)">${tk('B')}<b>${F.B+sumv(F.onAct)}</b><i class="cyl">utilisés</i></div>
-      <div class="cyn cyC c-C" title="Jetons de la prochaine manche (C)">${tk('C')}<b>${F.C}</b><i class="cyl">prochaine manche</i></div>
+      <div class="cyn cyA c-A" title="Jetons disponibles cette manche (A)">${tk('A')}<b data-fc="A">${FSHOW('A')}</b><i class="cyl">cette manche</i></div>
+      <div class="cyn cyB c-B" title="Jetons utilisés (B)">${tk('B')}<b data-fc="B">${FSHOW('B')}</b><i class="cyl">utilisés</i></div>
+      <div class="cyn cyC c-C" title="Jetons de la prochaine manche (C)">${tk('C')}<b data-fc="C">${FSHOW('C')}</b><i class="cyl">prochaine manche</i></div>
     </div>
     <div class="goals" title="Façons de faire monter la Conscience écologique">${goal('i_objectif',0,1,'Objectif réalisé → +Conscience')}${goal('i_enquete',F.published.length%2,2,'2 Enquêtes publiées → +1 Conscience')}${goal('i_fresque',S.fresque.done.length%2,2,'2 Fresques complétées → +1 Conscience')}</div>
     <div class="frrem" data-tipx="Cartes encore nécessaires pour compléter la Fresque en cours (Mobiliser une carte de ce type)"><img src="img/ico/i_fresque.png" class="frlogo">${frRemaining().map((r,i)=>(i?'<span class="frsep">|</span>':'')+r.map(t=>`<img src="img/ico/${FR_ICO[t]}.png">`).join('')).join('')}</div>
@@ -2407,7 +2417,8 @@ function renderBar(){
     b.innerHTML=h; return;
   }
   const e=S.expl[seat], left=e.tokens.filter(t=>!t.used).length, canAct=S.turn.actions<2&&left>0, imp=S.imposed[seat];
-  const canEnd=(S.turn.actions>=2||!left)&&!S.turn.usedRes&&(e.storage.petrole||e.storage.or);
+  const canEnd=(S.turn.actions>=2||!left)&&((!S.turn.usedRes&&(e.storage.petrole||e.storage.or))||canPlayAt(seat));
+  const endAsk=(S.turn.actions>=2||!left)&&canPlayAt(seat)&&!UI.flow&&!UI.ask&&!S.pending.length;
   const notes=[S.block?`⛔ ${EXPL_ACTIONS[S.block]} bloqué`:'', imp?`🌀 imposé : ${imp.map(k=>EXPL_ACTIONS[k]).join(' → ')}`:'', e.bonusNext?`+${e.bonusNext} prochaine action`:''].filter(Boolean).join(' · ');
   if (UI.extra){ const v=UI.extra==='or'?2:1;
     b.innerHTML=`<div class="row">${who(seat,`Action bonus (${v}) · 1 ${UI.extra==='or'?'Or':'Pétrole'}`)}${Object.entries(EXPL_ACTIONS).map(([k,l])=>abtn(seat+'_'+k,l,`data-a="xact" data-k="${k}"`)).join('')}<span class="spacer"></span>${btn('Annuler','data-a="xcancel"')}</div>`; return; }
@@ -2421,6 +2432,7 @@ function renderBar(){
     ${res}
     ${Object.entries(EXPL_ACTIONS).map(([k,l])=>abtn(seat+'_'+k,l,`data-a="eact" data-k="${k}"`,UI.tok===null||!canAct||S.block===k||(imp&&imp[0]!==k))).join('')}
     ${S.projects.filter(p=>p.side==='E').map(p=>pbtn(p.id,seat,`data-a="pact" data-id="${p.id}"`,UI.tok===null||!canAct||!!imp)).join('')}
+    ${endAsk?`<span class="prompt">Actions terminées : joue un Atout depuis ta main ou termine ton tour.</span>`:''}
     <span class="spacer"></span>${backBtn()}${canEnd?btn('Fin du tour','data-a="endturn"','pri'):''}</div>`;
   b.innerHTML=h;
 }
@@ -2510,8 +2522,10 @@ function turnDone(){
   if (seat==='F') return S.turn.actions>=2 && !MANUAL;
   const e=S.expl[seat], left=e.tokens.filter(t=>!t.used).length;
   if (S.turn.actions<2&&left>0) return false;
+  if (canPlayAt(seat)) return false; // un Atout jouable : on laisse le joueur décider de finir son tour
   return !( !S.turn.usedRes&&(e.storage.petrole||e.storage.or) );
 }
+function canPlayAt(c){ const e=S.expl[c]; return !!e && e.atouts.some(id=>e.money>=atCost(c,id)); }
 function autoEndForest(){
   if (UI.autoEnd||!turnDone()) return;
   const seat=cur(), stamp=JSON.stringify(S.turn);
