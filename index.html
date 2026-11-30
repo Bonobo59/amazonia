@@ -332,11 +332,22 @@ main{min-width:0}
 .hov img{display:block;max-height:62vh;max-width:44vw;border-radius:14px;box-shadow:0 14px 50px #000d}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#24402f;border:1px solid #4f7a5f;padding:10px 16px;border-radius:10px;font-weight:700;z-index:600;opacity:0;transition:opacity .3s;pointer-events:none;max-width:80vw}
 .toast.on{opacity:1}
-.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:280}
+.modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:950;isolation:isolate}
 .modal.on{display:flex}
 .modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:560px;width:92vw}
 .modal .box h2{font-size:26px;margin-bottom:10px}
 .modal .box p{color:#cfdcd3;font-size:14px}
+.modal .box.endbox{max-width:1080px;max-height:90vh;overflow:auto;padding:22px}
+.endbox h2{font-size:30px;text-align:center;margin-bottom:4px}
+.endbox .why{text-align:center;color:#cfdcd3;margin-bottom:14px}
+.endbox table{width:100%;border-collapse:collapse;font-size:13.5px}
+.endbox th,.endbox td{border-bottom:1px solid #ffffff18;padding:7px 8px;vertical-align:top;text-align:left}
+.endbox th{font-size:15px;position:sticky;top:-22px;background:var(--panel)}
+.endbox td.k{color:#9fb8a8;font-weight:700;white-space:nowrap;width:170px}
+.endbox th.win{color:#f4d27a}
+.endbox .big{font-size:20px;font-weight:800}
+.endbox small{color:#9fb8a8}
+.endbox .endbtns{display:flex;gap:10px;justify-content:center;margin-top:16px}
 
 /* ---------- Menus : style « carnet d'expédition » ---------- */
 .startm{background:#0b1610!important;overflow:auto}
@@ -612,7 +623,7 @@ const TRACK = {
 const ARENAS = ['politique','judiciaire','media'];
 const ARENA_LABEL = { politique:'politique', judiciaire:'judiciaire', media:'médiatique' };
 const MIN_WOODED = [4,6,8];            // alignement judiciaire : 0 (droite, Exploitants) / 1 / 2 (gauche, Protecteur)
-const POLITIQUE_GAIN = [[3,1],[2,2],[1,3]]; // [$ par jeton de participation, cases de Conscience]
+const POLITIQUE_GAIN = [[3,1],[2,2],[1,3]]; // [$ par Exploitant participant, cases de Conscience]
 const MEDIA_DRAW = [[3,0,0],[2,0,0],[1,0,0]]; // [Atouts, Contrats, Enquêtes] — règle du 29/11 : Atouts seulement
 const pressIdx = () => S.align.media; // jeton presse : emplacement 1, 2 ou 3 de la Rivière (index 0..2)
 const LUXE_BASE = 10;
@@ -668,7 +679,7 @@ const sumv = o => Object.values(o).reduce((a,b)=>a+b,0);
 let S, UNDO = [], VIEW = 'orange', MANUAL = false;
 let UI = { tok:null, flow:null, T:{zones:{},arenas:{},river:{},luxe:{},hand:{},buttons:[]} };   // état d'interface (non sauvegardé)
 
-function newGame(nb){ PREVM=null; DISPVP={}; DISPDON={};
+function newGame(nb){ if (typeof UI!=="undefined"&&UI) UI.endShown=false; PREVM=null; DISPVP={}; DISPDON={};
   nb = nb || (S&&S.nb) || 3; applyLayout(nb);
   const seats = nb===4 ? ['F','orange','bleu','blanc'] : ['F','orange','bleu']; EXPL = seats.slice(1);
   const s = {
@@ -791,8 +802,9 @@ function weaken(id, by){
 }
 function upgradeToken(c){ const e=S.expl[c]; let k=-1; for(let i=e.tokens.length-1;i>=0;i--) if(e.tokens[i].v===1){ k=i; break; }
   if (k<0) return; e.tokens[k].v=2; log(`${CAP(NAME(c))} retourne un jeton ① en ② (2 Personnes).`); ANIM.push({type:'tokup',c,i:k}); }
-function gainVP(c, n, why){ const e=S.expl[c]; if(FAST){ const st=S.st||(S.st={vp:{},cons:{}}); st.vp[why]=(st.vp[why]||0)+n; } if (DISPVP[c]===undefined) DISPVP[c]=e.vp; const from=e.vp; e.vp += n; log(`${CAP(NAME(c))} gagne ${n} Prestige (${why}).`, true); vpPopup(c, n, why, from, e.vp); }
+function gainVP(c, n, why){ const e=S.expl[c]; GS(c,'vp',why.replace(/\d+ /,''),n); if(FAST){ const st=S.st||(S.st={vp:{},cons:{}}); st.vp[why]=(st.vp[why]||0)+n; } if (DISPVP[c]===undefined) DISPVP[c]=e.vp; const from=e.vp; e.vp += n; log(`${CAP(NAME(c))} gagne ${n} Prestige (${why}).`, true); vpPopup(c, n, why, from, e.vp); }
 function moveConscience(n, why){
+  GS('F','cons',why,n);
   if(FAST){ const st=S.st||(S.st={vp:{},cons:{}}); st.cons[why]=(st.cons[why]||0)+n; }
   for (let i=0;i<n;i++){ if (S.conscience>=12) break; S.conscience++; }
   log(`Conscience écologique +${n} → ${S.conscience} (${why}).`, true);
@@ -819,6 +831,7 @@ function alignBonusE(a,c){ const e=S.expl[c];
   if (a==='judiciaire'){ drawAtouts(c,1); if(FAST) statC('Bonus judiciaire (1 Atout)'); log(`${CAP(NAME(c))} : Alignement judiciaire tout à droite → pioche 1 Atout.`, true); }
   if (a==='media'){ if (e.atouts.length) S.pending.push({type:'alignMedia',c,sel:[]}); log(`${CAP(NAME(c))} : Alignement médiatique tout à droite → peut défausser X Atouts pour en piocher X.`, true); }
 }
+function GS(seat,cat,key,n){ if(SIM||!S||!seat) return; const g=S.gs||(S.gs={}); const o=g[seat]||(g[seat]={}); const c=o[cat]||(o[cat]={}); c[key]=(c[key]||0)+(n===undefined?1:n); }
 function statC(k){ const st=S.st||(S.st={vp:{},cons:{}}); st.bonus=st.bonus||{}; st.bonus[k]=(st.bonus[k]||0)+1; }
 const pdOwner = pd => pd.c || 'F';
 function alignTargets(){
@@ -867,8 +880,8 @@ function placeOnEvent(kind){
     if (id){ S.forest.events.push(id); S.flags.evRevealed=true; log(`⚠ Événement révélé : ${CARD[id].name} — nouvelle action pour le Protecteur.`, true); }
   }
 }
-function statM(c,k,n){ if(!FAST||SIM||!n) return; const st=S.st||(S.st={vp:{},cons:{}}); st.m=st.m||{}; st.m[k]=(st.m[k]||0)+n; }
-function statAct(r,k){ if(!FAST||SIM) return; const st=S.st||(S.st={vp:{},cons:{}}); st.act=st.act||{E:{},F:{}}; st.act[r][k]=(st.act[r][k]||0)+1; }
+function statM(c,k,n){ if(n) GS(c,'money',k,n); if(!FAST||SIM||!n) return; const st=S.st||(S.st={vp:{},cons:{}}); st.m=st.m||{}; st.m[k]=(st.m[k]||0)+n; }
+function statAct(r,k){ try{ GS(cur(),'act',k.split('|')[0]); }catch(_){} if(!FAST||SIM) return; const st=S.st||(S.st={vp:{},cons:{}}); st.act=st.act||{E:{},F:{}}; st.act[r][k]=(st.act[r][k]||0)+1; }
 function useResource(kind, mode){
   const c=cur(), e=S.expl[c];
   if (!e.storage[kind]) return toast('Aucun jeton disponible.');
@@ -1373,12 +1386,13 @@ function checkObjectives(){
 function realize(id, side, owners){
   const [perTok,cons]=POLITIQUE_GAIN[S.align.politique], card=CARD[id];
   if(FAST&&!SIM){ const st=S.st||(S.st={vp:{},cons:{}}); st.obj=st.obj||{}; st.obj[id+side]=(st.obj[id+side]||0)+1; }
-  objPopup(id, side, side==='F'?{F:cons}:Object.fromEntries(Object.keys(owners).map(c=>[c,perTok*owners[c]])));
+  if (side==='F') GS('F','n','Objectifs réalisés'); else Object.keys(owners).forEach(c=>GS(c,'n','Objectifs réalisés'));
+  objPopup(id, side, side==='F'?{F:cons}:Object.fromEntries(Object.keys(owners).map(c=>[c,perTok])));
   S.objectifs=S.objectifs.filter(x=>x!==id);
   if (side==='F'){ log(`★ Le Protecteur réalise « ${card.foret} ».`, true); moveConscience(cons,'Objectif'); }
   else { log(`★ Les Exploitants réalisent « ${card.expl} ».`, true); S.flags.projetE=true;
     const ks=Object.keys(owners); ks.forEach(c=>{ if(ks.length>=2) S.expl[c].projCollab=true; else S.expl[c].projSolo=true; });
-    for (const c in owners){ const e=S.expl[c]; e.money+=perTok*owners[c]; statM(c,'+Objectifs réalisés',perTok*owners[c]); e.projCount=(e.projCount||0)+1; if(e.participation) e.participation--; log(`${CAP(NAME(c))} gagne ${perTok*owners[c]} $ (${owners[c]} jeton(s) de participation).`); if (e.projCount%2===0) gainVP(c,1,'paire de Projets'); } }
+    for (const c in owners){ const e=S.expl[c]; e.money+=perTok; statM(c,'+Objectifs réalisés',perTok); e.projCount=(e.projCount||0)+1; if(e.participation) e.participation--; log(`${CAP(NAME(c))} gagne ${perTok} $ (participation à l’Objectif).`); if (e.projCount%2===0) gainVP(c,1,'paire de Projets'); } }
   if (S.projects.length<4) S.projects.push({id,side,owners:side==='E'?Object.keys(owners):[]}); else log('Les 4 emplacements de Projet sont pleins : la carte est défaussée.');
   const nx=S.decks.objectifs.shift(); markInfo(); if(nx){ S.objectifs.push(nx); log(`Nouvel Objectif : ${CARD[nx].foret} / ${CARD[nx].expl}.`); }
 }
@@ -1498,7 +1512,7 @@ function gainRiverCard(c, i){ // achat/prise d'une carte Protecteur de la Riviè
 function atCost(c,id){ return Math.max(0,CARD[id].cost-(hasCt(c,'C19')?1:0)-S.expl[c].cards.Esprit.length); }
 function playAtout(c, id, done){
   const e=S.expl[c], card=CARD[id];
-  const cost=atCost(c,id); if (e.money<cost){ toast(`Il faut ${cost} $.`); return done(); } e.money-=cost; statM(c,'-Atouts joués',cost); if(FAST&&!SIM){ const st=S.st||(S.st={vp:{},cons:{}}); st.at=st.at||{}; st.at[id]=(st.at[id]||0)+1; st.atSave=(st.atSave||0)+(card.cost-cost); st.atRound=st.atRound||{}; st.atRound[S.round]=(st.atRound[S.round]||0)+1; } discardAtout(c,id); if (S.turn&&cur()===c) tct().atouts++; log(`${CAP(NAME(c))} joue l’Atout « ${card.name} » (${cost} $).`, true); flash(card.img);
+  const cost=atCost(c,id); if (e.money<cost){ toast(`Il faut ${cost} $.`); return done(); } e.money-=cost; statM(c,'-Atouts joués',cost); GS(c,'n','Atouts joués'); GS(c,'at',card.name); if(FAST&&!SIM){ const st=S.st||(S.st={vp:{},cons:{}}); st.at=st.at||{}; st.at[id]=(st.at[id]||0)+1; st.atSave=(st.atSave||0)+(card.cost-cost); st.atRound=st.atRound||{}; st.atRound[S.round]=(st.atRound[S.round]||0)+1; } discardAtout(c,id); if (S.turn&&cur()===c) tct().atouts++; log(`${CAP(NAME(c))} joue l’Atout « ${card.name} » (${cost} $).`, true); flash(card.img);
   UI.effDone=done; AT_EFFECT[id](c, done);
 }
 
@@ -2355,7 +2369,7 @@ function watchBar(seat){
 }
 function renderBar(){
   const b=$('#abar'); let h=''; b.classList.remove('bigbar');
-  if (S.over){ b.innerHTML=`<div class="row">${who(S.over.winner,'🏆 Victoire')}<span class="prompt">${esc(S.over.why)}</span><span class="spacer"></span>${btn('Nouvelle partie','data-a="new"','pri')}</div>`; return; }
+  if (S.over){ if(!UI.endShown&&!FAST&&!SIM){ UI.endShown=true; setTimeout(showEnd,900); } b.innerHTML=`<div class="row">${who(S.over.winner,'🏆 Victoire')}<span class="prompt">${esc(S.over.why)}</span><span class="spacer"></span>${btn('Scores de la partie','data-a="endshow"')}${btn('Nouvelle partie','data-a="new"','pri')}</div>`; return; }
   if (NET.game && !amCtrl() && !S.pending.length){ const w=aiWho(); if (S.turn&&w){ b.classList.add('wbar'); b.innerHTML=watchBar(w); return; } b.innerHTML=`<div class="row"><span class="prompt">⏳ En attente…</span></div>`; return; }
   const pd=S.pending[0];
   if (pd){ const ow=pdOwner(pd);
@@ -2545,7 +2559,38 @@ function manualApply(id,k){
   if (k==='res-'){ S.reserve[z.res]++; z.res=null; }
   log(`Ajustement manuel sur ${id}.`); render(); manualZone(id);
 }
-function openModal(html,ctx){ $('#modalBox').innerHTML=html; $('#modal').classList.add('on'); $('#modal').dataset.ctx=ctx||''; }
+
+/* =========================================================
+   ÉCRAN DE FIN DE PARTIE
+   ========================================================= */
+const ACT_FR={deforester:'Déforester',exploiter:'Exploiter',recolter:'Récolter',acheter:'Acheter',influencer:'Influencer',projet:'Projet',vente:'Vente Or/Pétrole',reboiser:'Reboiser',proteger:'Protéger',resister:'Résister',mobiliser:'Mobiliser',militer:'Militer',evenement:'Événement'};
+function showEnd(){
+  if (!S||!S.over) return;
+  const o=S.over, g=S.gs||{}, seats=['F',...EXPL], G=(c,cat)=>(g[c]&&g[c][cat])||{};
+  const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+  const list=(o,f,n=4)=>{ const e=Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n); return e.length?e.map(([k,v])=>f(k,v)).join('<br>'):'<small>—</small>'; };
+  const hd=c=>`<th class="${o.winner===c?'win':''}">${o.winner===c?'🏆 ':''}${c==='F'?'🌳 Protecteur':CAP(NAME(c))}</th>`;
+  const row=(k,f)=>`<tr><td class="k">${k}</td>${seats.map(c=>`<td>${f(c)}</td>`).join('')}</tr>`;
+  const F=S.forest, nAct=c=>sum(G(c,'act'));
+  const mon=(c,sg)=>Object.fromEntries(Object.entries(G(c,'money')).filter(([k])=>k[0]===sg).map(([k,v])=>[k.slice(1),v]));
+  const title=o.winner==='F'?'🌳 Le Protecteur a gagné !':`🏆 ${CAP(NAME(o.winner))} a gagné !`;
+  const prods=c=>occupied(c).filter(id=>Z(id).piece.type==='prod').length;
+  const html=`<h2>${title}</h2><div class="why">${esc(o.why)} · ${S.round} manche${S.round>1?'s':''} · Conscience ${S.conscience}/12</div>
+  <table><tr><th></th>${seats.map(hd).join('')}</tr>
+  ${row('Score',c=>c==='F'?`<span class="big">${S.conscience}</span> <small>Conscience / 12</small>`:`<span class="big">${S.expl[c].vp}</span> <small>Prestige / 4</small>`)}
+  ${row('D’où viennent les points',c=>c==='F'?list(G('F','cons'),(k,v)=>`+${v} ${esc(k)}`,6):list(G(c,'vp'),(k,v)=>`+${v} ${esc(k)}`,6))}
+  ${row('Objectifs réalisés',c=>G(c,'n')['Objectifs réalisés']||0)}
+  ${row('Argent',c=>c==='F'?'<small>—</small>':`<b>${S.expl[c].money} $</b> en fin de partie<br><small>gagné ${sum(mon(c,'+'))} $ · dépensé ${sum(mon(c,'-'))} $</small>`)}
+  ${row('Principaux gains',c=>c==='F'?'<small>—</small>':list(mon(c,'+'),(k,v)=>`${v} $ ${esc(k)}`,3))}
+  ${row('Principales dépenses',c=>c==='F'?'<small>—</small>':list(mon(c,'-'),(k,v)=>`${v} $ ${esc(k)}`,3))}
+  ${row('Collection',c=>{ if(c==='F') return `${F.published.length} Enquête(s) publiée(s)<br>${S.fresque.done.length} Fresque(s) créée(s)`; const e=S.expl[c]; return `${e.cards.Animal.length} Animal · ${e.cards.Personne.length} Personne · ${e.cards.Esprit.length} Esprit<br>${e.luxe.length} Bien(s) de luxe · ${e.ctDone.length} Contrat(s) réussi(s)`; })}
+  ${row('Atouts joués',c=>c==='F'?'<small>—</small>':`${G(c,'n')['Atouts joués']||0}<br><small>${Object.keys(G(c,'at')).slice(0,4).map(esc).join(', ')}</small>`)}
+  ${row('Plateau',c=>c==='F'?`${allZ().filter(id=>Z(id).meeple).length} Peuple(s) · ${allZ().filter(id=>Z(id).forest>0).length} zones boisées`:`${prods(c)} production(s)`)}
+  ${row('Actions jouées',c=>{ const a=G(c,'act'), n=nAct(c); return n?list(a,(k,v)=>`${ACT_FR[k]||k} : ${v} <small>(${Math.round(100*v/n)} %)</small>`,5):'<small>—</small>'; })}
+  </table><div class="endbtns"><button class="btn" data-a="endclose">Voir le plateau</button><button class="btn pri" data-a="new">Nouvelle partie</button></div>`;
+  openModal(html,'end'); $('#modalBox').classList.add('endbox');
+}
+function openModal(html,ctx){ $('#modalBox').classList.remove('endbox'); $('#modalBox').innerHTML=html; $('#modal').classList.add('on'); $('#modal').dataset.ctx=ctx||''; }
 function closeModal(){ $('#modal').classList.remove('on'); }
 let GAL={list:[],i:0};
 function openGallery(el){
@@ -2601,7 +2646,9 @@ document.addEventListener('click', ev=>{
 
   const a=t.closest('[data-a]');
   if (a && !a.disabled){ const k=a.dataset.a;
-    if (k==='new'){ UNDO=[]; newGame(S.nb); return render(); }
+    if (k==='endclose'){ return closeModal(); }
+    if (k==='endshow'){ return showEnd(); }
+    if (k==='new'){ closeModal(); UNDO=[]; newGame(S.nb); return render(); }
     if (k==='tok'){ UI.tok=+a.dataset.i; return render(); }
     if (k==='eact') return startExplAction(a.dataset.k, S.expl[cur()].tokens[UI.tok].v);
     if (k==='rsel'){ UI.resSel = UI.resSel===a.dataset.k?null:a.dataset.k; return render(); }
@@ -2811,7 +2858,7 @@ const COACH=[
  {t:'Déforester', seat:'orange', only:{a:'eact',k:'deforester'}, hl:['[data-a="eact"][data-k="deforester"]'], wait:()=>UI.flow&&UI.flow.act==='deforester', txt:()=>`👉 Choisis l’action <b>Déforester</b>.`},
  {t:'Déforester', seat:'orange', hl:['#board'], wait:()=>!UI.flow&&tActs()>=1, txt:()=>`👉 Clique une <b>zone surlignée en rouge</b>, c’est-à-dire boisée et adjacente à tes pièces.<br>Le bois retiré va dans ta <b>zone de stockage</b> (2 au maximum). Tu pourras le vendre avec Récolter.<br>Si tu vides un gisement, tu prends son Or ou son Pétrole !`},
  {t:'Exploiter', seat:'orange', only:{a:'eact',k:'exploiter'}, hl:['[data-a="tok"]','[data-a="eact"][data-k="exploiter"]'], wait:()=>UI.flow&&UI.flow.act==='exploiter', txt:()=>`Deuxième action.<br>👉 Clique un autre jeton, puis <b>Exploiter</b>.`},
- {t:'Exploiter', seat:'orange', hl:['#abar','#board'], wait:()=>tSeat()!=='orange', txt:()=>`👉 Choisis une culture dans la barre, puis clique une <b>zone vide</b> adjacente.<br>• <b>Soja</b> : 1 $ par jeton récolté.<br>• <b>Bétail</b> : 1 $ par zone vide reliée.<br>• <b>Coca</b> : 1 $ par zone voisine occupée par un Exploitant.${S.turn&&tActs()>=2&&tRes('orange')?`<br><br>💡 Tu as un <b>Or/Pétrole</b> : clique-le pour une 3ᵉ action ou pour le vendre. Sinon, clique <b>Fin du tour</b>. Attention, chaque jeton dépensé rapproche un Événement pour la Forêt !`:''}`},
+ {t:'Exploiter', seat:'orange', hl:['#abar','#board'], wait:()=>tSeat()!=='orange', txt:()=>`👉 Choisis une culture dans la barre, puis clique une <b>zone vide</b> adjacente.<br>À la récolte :<br>• <b>Soja</b> : 3 $.<br>• <b>Bétail</b> : 2 $ par zone vide adjacente.<br>• <b>Coca</b> : 2 $ par jeton Exploitant adjacent.<br>(1 $ par unité si le jeton est affaibli ; la valeur est affichée sur le jeton.)${S.turn&&tActs()>=2&&tRes('orange')?`<br><br>💡 Tu as un <b>Or/Pétrole</b> : clique-le pour une 3ᵉ action ou pour le vendre. Sinon, clique <b>Fin du tour</b>. Attention, chaque jeton dépensé rapproche un Événement pour la Forêt !`:''}`},
  // ---- Bleu
  {t:'Exploitant 2 · Acheter', seat:'bleu', only:{a:'eact',k:'acheter'}, hl:['[data-a="tok"]','[data-a="eact"][data-k="acheter"]'], wait:()=>UI.flow&&UI.flow.act==='acheter', txt:()=>`Au tour de l’<b>Exploitant 2</b>, le rival du premier.<br>👉 Clique un jeton, puis <b>Acheter</b>.`},
  {t:'Acheter une carte', seat:'bleu', hl:['#river'], wait:()=>!UI.flow&&tActs()>=1, txt:()=>`👉 Clique une carte de la <b>Rivière</b> que tu peux payer (tu as <b>${S.expl.bleu.money} $</b>).<br>Elle se glisse sous ton plateau :<br>• <b>3 Animaux</b> donnent 1 ⭐ ;<br>• <b>2 Personnes</b> retournent un jeton d’action sur sa face ② ;<br>• chaque <b>Esprit</b> réduit de 1 $ le coût de tes Atouts.`},
