@@ -106,6 +106,7 @@ main{min-width:0}
 .acol{display:inline-flex;flex-direction:column;align-items:center;gap:3px;vertical-align:top}
 .acol>.abw>.btn,.acol>.btn{cursor:default;pointer-events:none}
 .aslots{display:flex;gap:2px;justify-content:center}
+.aslots.f3{flex-wrap:wrap;max-width:80px}
 .aslot{display:flex;align-items:center;gap:1px;height:30px;min-width:28px;padding:0 2px;border-radius:7px;border:1px solid #ffffff33;background:#ffffff12;color:#fff;font-weight:800;font-size:12px;cursor:pointer}
 .aslot img{height:22px}
 .aslot:hover:not(:disabled){background:#f4d27a33;border-color:#f4d27a}
@@ -2379,7 +2380,7 @@ const ACT_TIP={
 function abtn(ico,lbl,attrs,dis=false){ const k=ico.replace(/^[a-z]+_/,''); return `<span class="abw" data-tipx="${esc(ACT_TIP[k]||lbl)}">${abtn0(ico,lbl,attrs,dis)}</span>`; }
 function abtn0(ico,lbl,attrs,dis=false){ const col=COLOR[ico.startsWith('foret')?'F':ico.split('_')[0]]||'#333'; return `<button class="btn abtn" style="--pc:${col}" ${attrs} ${dis?'disabled':''}><img src="img/ico/${ico}.webp" alt=""><span>${lbl}</span></button>`; }
 const halfImg=(id,side)=>`img/cards/obb${side==='F'?'F':'E'}${id.slice(3)}.webp`;
-function slotRow(items){ return `<div class="aslots">${items.map(o=>`<button class="aslot" ${o.attrs} ${o.dis?'disabled':''} title="${esc(o.tip)}">${o.html}</button>`).join('')}</div>`; }
+function slotRow(items){ const f=items.length===3&&items.every(o=>/data-n=/.test(o.attrs)); return `<div class="aslots${f?' f3':''}">${items.map(o=>`<button class="aslot" ${o.attrs} ${o.dis?'disabled':''} title="${esc(o.tip)}">${o.html}</button>`).join('')}</div>`; }
 function acol(btnHtml, items){ return `<span class="acol">${btnHtml}${slotRow(items)}</span>`; }
 function eSlots(seat, attrs, disFn){ const e=S.expl[seat], seen={}; const L=[]; e.tokens.forEach((t,i)=>{ if(!t.used && seen[t.v]===undefined){ seen[t.v]=i; } });
   return Object.keys(seen).sort().map(v=>({attrs:`${attrs} data-i="${seen[v]}"`, dis:disFn(+v), tip:`Jouer avec un jeton de force ${v}`, html:`<img src="${TOK(seat+'_action_'+(+v===2?'v':'r'))}">`})); }
