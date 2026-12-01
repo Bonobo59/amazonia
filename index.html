@@ -957,7 +957,8 @@ function regenerate(n){ const k=Math.min(n,S.forest.C); S.forest.C-=k; S.forest.
 function compactRiver(){ const cards=S.river.filter(Boolean); while(cards.length<5) cards.push(null); S.river=cards; }
 function queueRefill(){ S.river.forEach((c,i)=>{ if(!c) S.pending.push({type:'refill',slot:i}); }); }
 function fillSlot(i, how, enqId){
-  if (how==='en') { S.river[i]={k:'en',id:enqId}; S.forest.hand=S.forest.hand.filter(x=>x!==enqId); log(`Le Protecteur place une Enquête face cachée dans la Rivière (emplacement ${i+1}).`); }
+  if (how==='en') { S.river[i]={k:'en',id:enqId}; S.forest.hand=S.forest.hand.filter(x=>x!==enqId); log(`Le Protecteur place une Enquête face cachée dans la Rivière (emplacement ${i+1}).`);
+    let k=0; while (S.forest.hand.length<3&&S.decks.enquetes.length){ S.forest.hand.push(S.decks.enquetes.shift()); k++; } if(k){ markInfo(); log(`Le Protecteur pioche ${k} Enquête pour revenir à 3.`); } }
   else { markInfo(); const id=S.decks.protecteurs.shift(); if(!id){ log('Pioche Protecteurs vide.'); S.river[i]=null; } else { S.river[i]={k:'pr',id}; log(`Rivière ${i+1} : ${CARD[id].name}.`); } }
 }
 /* ---------- Bonus de bout de piste des Alignements ---------- */
@@ -1724,6 +1725,7 @@ function checkContracts(){
     log(`📜 ${CAP(NAME(c))} réussit le Contrat « ${CARD[id].name} » : il améliore son action ${EXPL_ACTIONS[CARD[id].act]}.`, true);
     popup({cls:'pobj',dur:2600,html:`<div class="ptitle">📜 Contrat réussi</div><img class="pcard" src="${CARD[id].img}" style="width:220px"><div class="pname" style="color:${COLOR[c]}">${CAP(NAME(c))}</div><div class="psub">obtient le titre « ${esc(CARD[id].name)} » — action ${EXPL_ACTIONS[CARD[id].act]} améliorée</div>`});
     if (e.ctDone.length%3===0) gainVP(c,1,'3 Contrats réussis');
+    drawContrats(c,1);
   }
 }
 /* Cartes glissées SOUS le plateau, sous l'action : seule la partie blanche du bas dépasse */
@@ -3217,7 +3219,7 @@ const TUTO = [
  { t:'Cartes des Exploitants', img:['img/cards/at01.webp','img/cards/ct01.webp','img/cards/ob01.webp'], h:`
    <ul><li><b>Cartes Forêt achetées</b> : glissées sous ton plateau, elles donnent des bonus. 3 Animaux donnent 1 ⭐, 2 Personnes retournent un jeton d’action sur sa face verso, et chaque Esprit réduit de 1 $ le coût de tes Atouts.</li>
    <li><b>Atouts</b> : des coups spéciaux que tu joues depuis ta main <b>à tout moment de ton tour, sans action</b>, en payant leur prix (5 Atouts max).</li>
-   <li><b>Contrats</b> : des défis. Quand tu remplis la condition, le Contrat se glisse sous une action et la <b>renforce pour toujours</b>. Tous les 3 Contrats : 1 ⭐. Tu peux garder 5 Contrats en main.</li>
+   <li><b>Contrats</b> : des défis. Quand tu remplis la condition, le Contrat se glisse sous une action et la <b>renforce pour toujours</b>. Tous les 3 Contrats : 1 ⭐. Tu en pioches aussitôt un nouveau. Tu peux garder 5 Contrats en main.</li>
    <li><b>Objectifs</b> : former un motif précis sur le plateau, dans n’importe quel sens. Une case « production » du motif peut aussi être occupée par un <b>camp de base</b>. Chaque participant prend ses gains, puis la carte va sur un emplacement Projet : cette nouvelle action est activable par <b>tous</b> les Exploitants. Le nouvel Objectif n’est révélé qu’à la <b>fin du tour</b> du joueur, comme la Rivière.</li></ul>` },
  { t:'Le tour de la Forêt', img:['img/boards/foret.webp'], h:`
    <p>La Forêt prend <b>1, 2 ou 3 jetons</b> ${TT('foret_r')} dans sa réserve <b>A</b> et les pose sur une action : c’est la <b>force X</b> de l’action.</p>
@@ -3234,7 +3236,7 @@ const TUTO = [
    <div>${TI('foret_militer.webp')}<p><b>Militer</b> : placer X Peuples dans les Arènes, ou piocher X Enquêtes.</p></div></div>` },
  { t:'Fresques, Enquêtes, Événements', img:['img/cards/fr01.webp','img/cards/en01.webp','img/cards/ev01.webp'], h:`
    <ul><li><b>Fresques</b> : chaque carte activée par Mobiliser remplit un motif (Animal, Personne, Esprit). Au 3ᵉ, la Fresque est créée : 3 jetons régénérés, et 2 Fresques = 1 Conscience.</li>
-   <li><b>Enquêtes</b> : la Forêt les place dans la Rivière, puis les <b>publie</b> si ce qu’elles dénoncent est vrai sur le plateau (ex. : 2 gisements miniers occupés). Elle applique la conséquence. 2 Enquêtes = 1 Conscience.</li>
+   <li><b>Enquêtes</b> : la Forêt les place dans la Rivière (et en repioche aussitôt pour revenir à 3 en main), puis les <b>publie</b> si ce qu’elles dénoncent est vrai sur le plateau (ex. : 2 gisements miniers occupés). Elle applique la conséquence. 2 Enquêtes = 1 Conscience.</li>
    <li><b>Événements</b> : révélés par l’Or et le Pétrole des Exploitants, ce sont de puissantes actions à usage unique pour la Forêt (Incendie, Sécheresse…). À force 3 : +1 Conscience.</li>
    <li><b>Objectifs</b> : la Forêt peut aussi les réaliser (face verte). La Conscience avance de 1 à 3 cases selon l’Alignement politique.</li></ul>` },
  { t:'Jouer sur cet écran', img:[], h:`
