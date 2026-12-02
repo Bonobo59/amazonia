@@ -648,6 +648,95 @@ body.mob .startm{align-items:flex-start;overflow:auto}
 #asbar .ast{max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f4d27a}
 #asbar button{background:#f3e6c8;color:#4a2f1d;border:2px solid #6b4423;border-radius:999px;padding:4px 10px;font-weight:800;cursor:pointer;font-family:Nunito,sans-serif}
 body.mob #asbar{bottom:6px;font-size:12px;padding:4px 6px 4px 10px;gap:6px}body.mob #asbar .ast{max-width:30vw}
+
+/* ================= MENUS SOBRES (inspirés d'Arctica, en vert) ================= */
+.startm{--ink:#1d2b22;--deep:#1f4a2c;--g1:#3b8a48;--g2:#28663a;--gsh:#1a4424;--ln:#c9dacb;--mut2:#5d7062;
+  background:radial-gradient(ellipse at 50% 0%,#f8fbf7,#e6eee5 70%)!important;color:var(--ink);font-family:"Segoe UI",Nunito,system-ui,sans-serif;align-items:flex-start!important}
+.startm::before,.startm::after,#lobby::before,#lobby::after,#tuto::after,#cards::after{display:none!important;content:none!important}
+.startm .home{width:min(1060px,94vw);margin:0 auto;padding:18px 0 30px;display:flex;flex-direction:column;gap:18px}
+.startm .mhero{position:relative;height:250px;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:0 44px;
+  background:linear-gradient(90deg,rgba(16,46,26,.94) 0%,rgba(22,62,34,.6) 45%,rgba(22,62,34,0) 78%),url(img/menu/village.webp) 50% 45%/cover no-repeat,#2c5a37;box-shadow:0 8px 30px #0003}
+.startm .mhero .mtitle{font-family:"Bebas Neue",Impact,sans-serif!important;font-size:104px!important;line-height:.9;letter-spacing:.1em!important;color:#fff!important;text-shadow:0 4px 16px #0008!important;margin:0;-webkit-text-stroke:0!important;background:none!important}
+.startm .mhero .tagline{color:#e3efe0;margin:8px 0 0 4px;font-size:17px;letter-spacing:.03em;text-shadow:0 1px 3px #0008}
+.startm .hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.startm .hcol{display:flex;flex-direction:column;gap:14px}
+.startm .mcard{background:rgba(255,255,255,.95);border:1px solid var(--ln);border-radius:16px;padding:16px 18px;box-shadow:0 6px 20px #0001;text-align:left}
+.startm .mcard h2{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-family:"Segoe UI",Nunito,sans-serif!important;font-weight:700;letter-spacing:0;font-size:23px;color:var(--deep)}
+.startm .mcard h2[data-cfg]{cursor:default;border-bottom:1px solid #e3ece4;padding-bottom:8px;margin-bottom:10px}
+.startm .mcard .mic{font-size:25px}
+.startm .mcard.online{background:linear-gradient(135deg,#eaf4ea,#ffffff)}
+.startm .mtxt{margin:0 0 12px;color:var(--mut2);font-size:14px}
+.startm .mfoot{margin:12px 0 0;color:var(--mut2)!important;font-size:12.5px;text-shadow:none!important}
+.startm .mbig{width:100%;padding:13px;font-size:17px;font-weight:700;color:#fff;background:linear-gradient(var(--g1),var(--g2));border:0;border-radius:12px;cursor:pointer;box-shadow:0 4px 0 var(--gsh);font-family:inherit}
+.startm .mbig:hover{filter:brightness(1.08)}
+.startm .mbig:active{transform:translateY(2px);box-shadow:0 2px 0 var(--gsh)}
+.startm .mbig.alt{background:#fff;color:var(--deep);border:1px solid var(--ln);box-shadow:0 3px 0 #b7cbb9}
+.startm .hresume{display:flex;align-items:center;gap:14px;width:100%;padding:12px 16px;text-align:left;font-size:17px;font-weight:600;color:var(--ink);background:#fff6d2;border:1px solid #e2cd78;border-radius:14px;cursor:pointer;box-shadow:0 4px 12px #0001;font-family:inherit}
+.startm .hresume .play{width:42px;height:42px;border-radius:50%;background:var(--deep);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.startm .hresume .hrt{display:flex;flex-direction:column}.startm .hresume small{color:#7a6f4a;font-size:12.5px;font-weight:500}
+.startm .hresume:disabled{opacity:.5;cursor:default;background:#f4f6f3;border-color:var(--ln)}
+.startm .hresume:hover:not(:disabled),.startm .htile:hover{transform:translateY(-2px)}
+.startm .htiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.startm .htile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 6px;font-size:15px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.95);border:1px solid var(--ln);border-radius:14px;cursor:pointer;box-shadow:0 3px 10px #0001;font-family:inherit;transition:transform .15s}
+.startm .htile .hti{font-size:28px}.startm .htile small{color:var(--mut2);font-weight:500;font-size:12px}
+/* configuration IA */
+.startm .seatcfg{display:flex!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;color:var(--ink)!important;gap:6px!important}
+.startm .cfgl{font-size:13px;color:var(--mut2);font-weight:600;margin-top:4px;font-family:inherit!important}
+.startm .cfgseg{gap:8px!important}
+.startm .cfgseg button{background:#f6faf6!important;border:1px solid var(--ln)!important;border-radius:10px!important;box-shadow:none!important;color:var(--ink)!important;padding:8px 6px!important;font-family:inherit!important}
+.startm .cfgseg button b{font-family:inherit!important;font-weight:700;font-size:15px}
+.startm .cfgseg button small{color:var(--mut2)!important}
+.startm .cfgseg button.on{border-color:var(--g2)!important;background:#e3f1e4!important;box-shadow:0 0 0 1px var(--g2) inset!important}
+.startm .seatcfg .cgo{margin-top:10px}
+/* salon */
+#lobby .lwrap{width:min(1100px,94vw);margin:0 auto;padding:18px 0 30px}
+#lobby .lhead{background:var(--deep);border-radius:14px;padding:10px 16px;box-shadow:0 6px 20px #0002;margin-bottom:14px}
+#lobby .lhead .mtitle.sm{font-family:"Bebas Neue",Impact,sans-serif!important;color:#fff!important;font-size:38px!important;letter-spacing:.08em!important;text-shadow:none!important;-webkit-text-stroke:0!important}
+#lobby .lhead .mtitle.sm span{color:#bfe0b8!important;font-family:"Segoe UI",sans-serif!important;font-size:16px!important;letter-spacing:0!important}
+#lobby .lme{background:rgba(255,255,255,.12)!important;border:0!important;box-shadow:none!important;color:#fff}
+#lobby .lpan{background:rgba(255,255,255,.95)!important;border:1px solid var(--ln)!important;border-radius:14px!important;box-shadow:0 4px 18px #0001!important;color:var(--ink)!important}
+#lobby .lpan h2{font-family:"Segoe UI",Nunito,sans-serif!important;font-weight:700!important;font-size:19px!important;color:var(--deep)!important;border-bottom:1px solid #e3ece4!important;letter-spacing:0!important}
+#lobby .lpan h2 small{background:var(--deep)!important;color:#fff!important}
+#lobby .btn{background:#fff!important;color:var(--deep)!important;border:1px solid var(--ln)!important;box-shadow:0 2px 0 #b7cbb9!important;border-radius:9px!important;font-family:"Segoe UI",Nunito,sans-serif!important}
+#lobby .btn.pri,#lobby .btn.mm.green,#lobby .lseg .btn.on{background:linear-gradient(var(--g1),var(--g2))!important;color:#fff!important;border-color:var(--g2)!important;box-shadow:0 3px 0 var(--gsh)!important}
+#lobby .btn.mm{font-family:inherit!important}
+#lobby .btn.mm .mi{background:#ffffff26!important;border-color:transparent!important}
+#lobby .btn.mm:not(.green) .mi{background:#e9f2e9!important;color:var(--deep)!important}
+#lobby .btn.mm small{color:inherit!important;opacity:.8}
+#lobby .btn.lback,#lobby .lhead .btn{background:rgba(255,255,255,.14)!important;color:#fff!important;border-color:transparent!important;box-shadow:none!important}
+#lobby .ltab,#lobby .lpl,#lobby .lseat,#lobby .asrow{background:#f6faf6!important;border:1px solid var(--ln)!important;box-shadow:none!important;color:var(--ink)!important}
+#lobby .asrow.myturn{border:2px solid #c76a1e!important;background:#fff6ec!important}
+#lobby .lin,#lobby .lchat{background:#fff!important;border:1px solid var(--ln)!important;color:var(--ink)!important;box-shadow:none!important}
+#lobby .lempty,#lobby .lth small,#lobby .lsn small,#lobby .lpn small,#lobby .asm small,#lobby .asx{color:var(--mut2)!important}
+#lobby .asm b,#lobby .lth b,#lobby .lsn b{font-family:"Segoe UI",Nunito,sans-serif!important;font-weight:700}
+#lobby .lseg .btn{font-size:15px!important}
+/* règles et cartes */
+#tuto .lbox,#cards .lbox{background:rgba(255,255,255,.96)!important;border:1px solid var(--ln)!important;border-radius:16px!important;box-shadow:0 8px 30px #0002!important;color:var(--ink)!important;margin:18px auto}
+#tuto .mtitle.sm,#cards .mtitle.sm{font-family:"Bebas Neue",Impact,sans-serif!important;color:var(--deep)!important;text-shadow:none!important;-webkit-text-stroke:0!important;letter-spacing:.06em!important}
+#tuto .btn,#cards .btn{background:#fff!important;color:var(--deep)!important;border:1px solid var(--ln)!important;box-shadow:0 2px 0 #b7cbb9!important}
+#tuto .btn.pri,#cards .ctab.on{background:linear-gradient(var(--g1),var(--g2))!important;color:#fff!important}
+.startm #aiStats{color:var(--mut2)!important;text-shadow:none!important}
+.startm *:not(.mtitle):not(.mtitle *):not(.ttl):not(.mi){font-family:"Segoe UI",Nunito,system-ui,sans-serif!important}
+#lobby .lme .lin{border-color:transparent!important}
+#tuto .ttl{font-family:"Bebas Neue",Impact,sans-serif!important;color:var(--deep);text-shadow:none;letter-spacing:.04em;font-size:40px}
+#tuto .ttext{color:var(--ink)}#tuto .ttext h4{font-family:"Segoe UI",Nunito,sans-serif!important;font-weight:700;color:var(--g2)}
+#tuto .ttext .tip{background:#eaf4ea;border-left-color:var(--g2)}
+#tuto .tnav,#cards .cgh{border-color:#dde8de!important;border-style:solid!important;border-width:0;border-top-width:1px}
+#cards .cgh{border-top:0;border-bottom-width:1px;font-family:"Segoe UI",Nunito,sans-serif!important;font-weight:700;color:var(--deep)}
+#cards .cgh small,#cards .cdesc,#cards .cgrid figcaption{color:var(--mut2)}
+#tuto .tdot{border-color:var(--g2);background:#fff}#tuto .tdot.on{background:var(--g2)}
+#cards .ctabs{background:#fff}
+#cards .ctab{background:#f6faf6;border:1px solid var(--ln);color:var(--ink);font-family:"Segoe UI",Nunito,sans-serif!important;font-weight:600;font-size:15px}
+#cards .ctab.on{border-color:var(--g2);color:#fff}
+#tuto .mtitle,#cards .mtitle{font-family:"Bebas Neue",Impact,sans-serif!important}
+@media(max-width:800px){.startm .hgrid{grid-template-columns:1fr}.startm .mhero{height:170px;padding:0 24px}.startm .mhero .mtitle{font-size:68px!important}}
+body.mob .startm .home{padding:8px 0 16px;gap:10px}
+body.mob .startm .mhero{height:110px;padding:0 20px}
+body.mob .startm .mhero .mtitle{font-size:54px!important}
+body.mob .startm .mhero .tagline{font-size:13px;margin-top:2px}
+body.mob .startm .hgrid{grid-template-columns:1fr 1fr;gap:10px}
+body.mob .startm .mcard{padding:10px 12px}body.mob .startm .mcard h2{font-size:17px}body.mob .startm .mtxt{font-size:12px;margin-bottom:8px}
+body.mob .startm .mbig{padding:9px;font-size:14px}
 </style>
 </head>
 <body>
@@ -689,21 +778,20 @@ body.mob #asbar{bottom:6px;font-size:12px;padding:4px 6px 4px 10px;gap:6px}body.
     <div class="panel" id="evpanel"><h2>Événement</h2><div id="evbox"></div></div>
     <div class="panel" id="frpanel"><h2>Fresque</h2><div id="frbox"></div></div>
     <div class="panel"><h2>Journal</h2><ul class="log" id="log"></ul></div>
+    <div class="panel" id="projpanel" style="display:none"><h2>Projets réalisés</h2><div class="objs" id="projs"></div></div>
   </aside>
 </div>
 
-<div class="startm" id="startm"><div class="sbox"><div class="mcol">
-  <h1 class="mtitle">Amazonia</h1><p class="msub">Protéger la forêt · ou l’exploiter</p>
-  <div class="sbtns">
-    <button class="btn big mm green" data-online="1"><span class="mi">🌍</span><span class="mt">Jouer en ligne<small>Tables, invitations et discussion avec d’autres joueurs</small></span></button>
-    <button class="btn big mm" data-cfg="ai"><span class="mi">🤖</span><span class="mt">Jouer contre l’IA<small>Choisis le nombre de joueurs et ton camp</small></span></button>
-    <div class="seatcfg" id="seatcfg" style="display:none"></div>
-    <button class="btn big mm ghost" id="bResume" data-start="resume"><span class="mi">↻</span><span class="mt">Reprendre la partie<small id="resumeInfo"></small></span></button>
-    <div class="msep">Découvrir le jeu</div>
-    <button class="btn big mm green" data-tuto="1"><span class="mi">🎓</span><span class="mt">Apprendre à jouer<small>Tutoriel interactif : joue ta première manche, guidé pas à pas</small></span></button>
-    <div class="mrow"><button class="btn big mm sm" data-rules="1"><span class="mi">📖</span><span class="mt">Règles résumées<small>11 pages illustrées</small></span></button>
-    <button class="btn big mm sm" data-cards="1"><span class="mi">🃏</span><span class="mt">Toutes les cartes<small>Triées par type</small></span></button></div>
-  </div><p class="sub" id="aiStats" style="margin-top:18px"></p></div></div></div>
+<div class="startm" id="startm"><div class="home">
+  <div class="mhero"><h1 class="mtitle">Amazonia</h1><p class="tagline">Protéger la forêt · ou l’exploiter</p></div>
+  <div class="hgrid"><div class="hcol">
+    <button class="hresume" id="bResume" data-start="resume"><span class="play">▶</span><span class="hrt">Reprendre la partie<small id="resumeInfo"></small></span></button>
+    <div class="mcard online"><h2><span class="mic">🌍</span>Jouer en ligne</h2><p class="mtxt">Tables de 3 ou 4 joueurs, en direct ou en tour par tour.</p><button class="mbig" data-online="1">Entrer dans le salon</button></div>
+    <div class="mcard"><h2><span class="mic">🎓</span>Apprendre à jouer</h2><p class="mtxt">Tutoriel interactif : joue ta première manche, guidé pas à pas.</p><button class="mbig alt" data-tuto="1">Lancer le tutoriel</button></div>
+    <div class="htiles"><button class="htile" data-rules="1"><span class="hti">📖</span>Règles résumées<small>11 pages illustrées</small></button><button class="htile" data-cards="1"><span class="hti">🃏</span>Toutes les cartes<small>Triées par type</small></button></div>
+  </div>
+  <div class="mcard ai"><h2 data-cfg="ai"><span class="mic">🤖</span>Partie contre l’IA</h2><div class="seatcfg" id="seatcfg"></div><p class="mfoot" id="aiStats"></p></div>
+  </div></div></div>
 <div class="startm off" id="lobby"><div class="lwrap" id="lobbyIn"></div></div>
 <div class="startm off" id="tuto"><div class="lbox tbox" id="tutoIn"></div></div>
 <div class="startm off" id="cards"><div class="lbox cbox"><div class="chead"><h1 class="mtitle sm">Les cartes</h1><button class="btn" data-mback="1">← Menu</button></div><div class="cscroll" id="cardsScroll"><div id="cardsIn"></div></div></div></div>
@@ -2887,7 +2975,8 @@ function renderHand(){
   el.innerHTML=h;
 }
 function renderSide(){ renderHand(); renderFresques();
-  $('#objs').innerHTML = S.objectifs.map(id=>{ const o=CARD[id]; return cardHTML(o.img,'',`${o.foret} (Forêt) / ${o.expl} (Exploitants)`); }).join('') + (S.projects.length?`<div style="width:100%;font-family:'Bebas Neue';font-size:18px;margin-top:6px;color:#cfe6c6">Projets réalisés (${S.projects.length}/4)</div>`+`<div class="projs">${S.projects.map(p=>`<div class="proj"><div class="card" data-zoom="${halfImg(p.id,p.side)}" title="${esc(p.side==='F'?'Action Protecteur : '+OBJ[p.id].actF.lbl:'Action Exploitants : '+OBJ[p.id].actE.lbl)}"><img src="${halfImg(p.id,p.side)}"></div><div class="pown">${p.side==='F'?`<img src="img/ico/protecteur.svg">`:(p.owners||[]).map(c=>factory(c)).join('')}</div></div>`).join('')}</div>`:'')
+  $('#objs').innerHTML = S.objectifs.map(id=>{ const o=CARD[id]; return cardHTML(o.img,'',`${o.foret} (Forêt) / ${o.expl} (Exploitants)`); }).join('')
+  $('#projpanel').style.display=S.projects.length?'':'none'; $('#projs').innerHTML=(S.projects.length?`<div style="width:100%;color:var(--mut);font-size:13px">${S.projects.length}/4 emplacements · actions utilisables par tout le camp qui les a réalisées</div>`+`<div class="projs">${S.projects.map(p=>`<div class="proj"><div class="card" data-zoom="${halfImg(p.id,p.side)}" title="${esc(p.side==='F'?'Action Protecteur : '+OBJ[p.id].actF.lbl:'Action Exploitants : '+OBJ[p.id].actE.lbl)}"><img src="${halfImg(p.id,p.side)}"></div><div class="pown">${p.side==='F'?`<img src="img/ico/protecteur.svg">`:(p.owners||[]).map(c=>factory(c)).join('')}</div></div>`).join('')}</div>`:'');
   + `<div class="note">Les Objectifs sont vérifiés automatiquement après chaque action.</div>`;
   const toks=S.eventToks||[];
   const slots=Array.from({length:EVENT_SLOTS},(_,k)=>toks[k]?`<img src="${TOK(toks[k]==='or'?'or_r':'petrole_r')}">`:'<span class="evs"></span>').join('');
@@ -3074,7 +3163,7 @@ document.addEventListener('click', ev=>{
     if (k==='export'){ navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast('État copié dans le presse-papiers.'),()=>toast('Copie refusée par le navigateur.')); }
     return; }
   if (t.closest('#bUndo')) return undo();
-  const cf=t.closest('[data-cfg]'); if (cf){ if($('#seatcfg').style.display==='none') renderCfg(); else $('#seatcfg').style.display='none'; return; }
+  const cf=t.closest('[data-cfg]'); if (cf){ renderCfg(); return; }
   const cn=t.closest('[data-cnb]'); if (cn){ CFG.nb=+cn.dataset.cnb; renderCfg(); return; }
   const cs=t.closest('[data-cside]'); if (cs){ CFG.side=cs.dataset.cside; renderCfg(); return; }
   const cl=t.closest('[data-clvl]'); if (cl){ CFG.level=cl.dataset.clvl; renderCfg(); return; }
@@ -3365,8 +3454,8 @@ function renderCfg(){ const el=$('#seatcfg'); el.style.display='';
      <button class="${CFG.side==='F'?'on':''}" data-cside="F"><img src="img/ico/protecteur.svg"><b>Protecteur</b><small>Défends la forêt</small></button>
      <button class="${CFG.side==='E'?'on':''}" data-cside="E">${factory('orange')}<b>Exploitant</b><small>Couleur tirée au hasard</small></button></div>
    <div class="cfgl">Difficulté</div><div class="cfgseg c3">${[['facile','🌱','Facile','Joue vite, fait des erreurs'],['normal','🌿','Normal','Prévoit son tour'],['difficile','🌳','Difficile','Explore plus de plans']].map(([k,i,l,d])=>`<button class="${CFG.level===k?'on':''}" data-clvl="${k}"><span style="font-size:22px">${i}</span><b>${l}</b><small>${d}</small></button>`).join('')}</div>
-   <button class="btn big mm green cgo" data-start="go"><span class="mi">▶</span><span class="mt">Lancer la partie</span></button>`; }
-function showStart(){ const b=BRAIN||aiBrain(); $('#aiStats').textContent=b.games?`🤖 L’IA a déjà appris de ${b.games} partie(s) · ${(b.roles.F.promos||0)+(b.roles.E.promos||0)} amélioration(s) retenue(s)`:'🤖 L’IA apprend de chaque partie jouée contre elle.'; $('#seatcfg').style.display='none'; const d=readSave(); $('#bResume').disabled=!d; $('#resumeInfo').textContent=d?`${d.S.nb||3} joueurs · manche ${d.S.round} · ${new Date(d.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}`:'aucune partie en cours'; $('#startm').classList.remove('off'); }
+   <button class="mbig cgo" data-start="go">Lancer la partie</button>`; }
+function showStart(){ const b=BRAIN||aiBrain(); $('#aiStats').textContent=b.games?`🤖 L’IA a déjà appris de ${b.games} partie(s) · ${(b.roles.F.promos||0)+(b.roles.E.promos||0)} amélioration(s) retenue(s)`:'🤖 L’IA apprend de chaque partie jouée contre elle.'; renderCfg(); const d=readSave(); $('#bResume').disabled=!d; $('#resumeInfo').textContent=d?`${d.S.nb||3} joueurs · manche ${d.S.round} · ${new Date(d.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}`:'aucune partie en cours'; $('#startm').classList.remove('off'); }
 newGame(3); render(); showStart(); setTimeout(brainSync, 800);
 
 /* =========================================================
