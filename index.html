@@ -926,11 +926,13 @@ function emptyRegionFrom(id){ // zones vides connectées, adjacentes à id
   while(stack.length){ const z=stack.pop(); if(seen.has(z)) continue; seen.add(z); ZB[z].adj.filter(isEmpty).forEach(a=>{ if(!seen.has(a)) stack.push(a); }); }
   return seen.size;
 }
+function emptyLinked(id){ const seen=new Set(), st=ZB[id].adj.filter(isEmpty); st.forEach(x=>seen.add(x));
+  while(st.length){ const z=st.pop(); ZB[z].adj.forEach(a=>{ if(!seen.has(a)&&isEmpty(a)){ seen.add(a); st.push(a); } }); } return [...seen]; }
 function harvestValue(id){
   const p = Z(id).piece;
   const m = p.weak ? 1 : 2; // règle du 29/11 : valeur pleine si intacte, 1 $ par unité si affaiblie
   if (p.kind==='soja') return p.weak ? 1 : 3;
-  if (p.kind==='betail') return m*ZB[id].adj.filter(isEmpty).length;
+  if (p.kind==='betail') return m*emptyLinked(id).length; // 02/12 : toutes les cases vides reliées (chaîne) au Bétail
   if (p.kind==='coca') return m*ZB[id].adj.filter(a=>{ const q=Z(a).piece; return q && (q.type==='base'||q.type==='prod'); }).length;
   return 0;
 }
@@ -2761,7 +2763,7 @@ function renderSum(){
 const ACT_TIP={
   deforester:'Déforester : par point d’action, retirez 1 jeton Forêt d’une zone adjacente à vos jetons (stocké, max 2) — ou chassez 1 Peuple de la Forêt. Vider une zone vous donne son Or / Pétrole.',
   exploiter:'Exploiter : par point d’action, placez 1 production (Bétail, Coca, Soja) sur une zone vide adjacente — ou affaiblissez 1 production adverse adjacente.',
-  recolter:'Récolter : vendez votre bois stocké (1 $ chacun) ou récoltez tous vos jetons d’un type (Soja 3 $ ; Bétail 2 $ par zone vide adjacente ; Coca 2 $ par jeton Exploitant adjacent ; 1 $ par unité si le jeton est affaibli). La valeur est affichée sur chaque jeton. Les jetons récoltés s’affaiblissent.',
+  recolter:'Récolter : vendez votre bois stocké (1 $ chacun) ou récoltez tous vos jetons d’un type (Soja 3 $ ; Bétail 2 $ par zone vide reliée — toute la chaîne de zones vides qui le touche ; Coca 2 $ par jeton Exploitant adjacent ; 1 $ par unité si le jeton est affaibli). La valeur est affichée sur chaque jeton. Les jetons récoltés s’affaiblissent.',
   acheter:'Acheter : une carte Protecteur de la Rivière (coût en $), un Bien de luxe (10 + Conscience, +1 PV) — seulement sur l’emplacement du jeton presse et à sa droite pour la Rivière, ou un don à la Fondation Amazonie. (Les Atouts se jouent hors action : cliquez-en un dans votre main à tout moment de votre tour, entre deux actions.)',
   influencer:'Influencer : placez 1 meeple dans une Arène (ou déplacez-en un si tous sont posés).',
   reboiser:'Reboiser : placez X jetons Forêt (pris en A) sur des zones vides ou boisées (max 3 par zone).',
@@ -3212,7 +3214,7 @@ const TUTO = [
    <div class="tacts">
    <div>${TI('orange_deforester.webp')}<p><b>Déforester</b> : retirer un jeton Forêt d’une zone boisée adjacente (stocké pour être vendu, 2 max), ou chasser un Peuple de la Forêt.</p></div>
    <div>${TI('orange_exploiter.webp')}<p><b>Exploiter</b> : poser une culture (Soja, Bétail ou Coca) sur une zone vide adjacente, ou affaiblir une culture adverse adjacente.</p></div>
-   <div>${TI('orange_recolter.webp')}<p><b>Récolter</b> tous les jetons d’un type : le bois stocké (1 $ chacun), le Soja (3 $), le Bétail (2 $ par zone vide adjacente) ou la Coca (2 $ par jeton Exploitant adjacent). Une culture affaiblie ne rapporte plus que 1 $ par unité. La valeur est affichée sur chaque jeton. Une culture récoltée s’affaiblit, puis disparaît.</p></div>
+   <div>${TI('orange_recolter.webp')}<p><b>Récolter</b> tous les jetons d’un type : le bois stocké (1 $ chacun), le Soja (3 $), le Bétail (2 $ par zone vide <b>reliée</b> : toute la chaîne de zones vides qui le touche compte) ou la Coca (2 $ par jeton Exploitant adjacent). Une culture affaiblie ne rapporte plus que 1 $ par unité. La valeur est affichée sur chaque jeton. Une culture récoltée s’affaiblit, puis disparaît.</p></div>
    <div>${TI('orange_acheter.webp')}<p><b>Acheter</b> : une carte de la Rivière, un Bien de luxe (10 $ + Conscience)… ou faire un <b>don</b> à la Fondation Amazonie.</p></div>
    <div>${TI('orange_influencer.webp')}<p><b>Influencer</b> : placer un meeple dans une Arène. Les Atouts se piochent en fin de manche (1 à 3 selon l’alignement médiatique), 5 de chaque type au maximum en main.</p></div></div>
    <p class="tip">« Adjacent » = touchant une zone où tu as déjà un jeton (camp de base, culture, meeple…).</p>` },
@@ -3301,7 +3303,7 @@ const COACH=[
  {t:'Déforester', seat:'orange', only:{a:'eact',k:'deforester'}, hl:['[data-a="eact"][data-k="deforester"]'], wait:()=>UI.flow&&UI.flow.act==='deforester', txt:()=>`👉 Choisis l’action <b>Déforester</b>.`},
  {t:'Déforester', seat:'orange', hl:['#board'], wait:()=>!UI.flow&&tActs()>=1, txt:()=>`👉 Clique une <b>zone surlignée en rouge</b>, c’est-à-dire boisée et adjacente à tes pièces.<br>Le bois retiré va dans ta <b>zone de stockage</b> (2 au maximum). Tu pourras le vendre avec Récolter.<br>Si tu vides un gisement, tu prends son Or ou son Pétrole !`},
  {t:'Exploiter', seat:'orange', only:{a:'eact',k:'exploiter'}, hl:['.aslot[data-a="eact"][data-k="exploiter"]'], wait:()=>UI.flow&&UI.flow.act==='exploiter', txt:()=>`Deuxième action.<br>👉 Clique une case sous <b>Exploiter</b>.`},
- {t:'Exploiter', seat:'orange', hl:['#abar','#board'], wait:()=>tSeat()!=='orange', txt:()=>`👉 Choisis une culture dans la barre, puis clique une <b>zone vide</b> adjacente.<br>À la récolte :<br>• <b>Soja</b> : 3 $.<br>• <b>Bétail</b> : 2 $ par zone vide adjacente.<br>• <b>Coca</b> : 2 $ par jeton Exploitant adjacent.<br>(1 $ par unité si le jeton est affaibli ; la valeur est affichée sur le jeton.)${S.turn&&tActs()>=2&&tRes('orange')?`<br><br>💡 Tu as un <b>Or/Pétrole</b> : clique-le pour une 3ᵉ action ou pour le vendre. Sinon, clique <b>Fin du tour</b>. Attention, chaque jeton dépensé rapproche un Événement pour la Forêt !`:''}`},
+ {t:'Exploiter', seat:'orange', hl:['#abar','#board'], wait:()=>tSeat()!=='orange', txt:()=>`👉 Choisis une culture dans la barre, puis clique une <b>zone vide</b> adjacente.<br>À la récolte :<br>• <b>Soja</b> : 3 $.<br>• <b>Bétail</b> : 2 $ par zone vide reliée (toute la chaîne de zones vides qui le touche).<br>• <b>Coca</b> : 2 $ par jeton Exploitant adjacent.<br>(1 $ par unité si le jeton est affaibli ; la valeur est affichée sur le jeton.)${S.turn&&tActs()>=2&&tRes('orange')?`<br><br>💡 Tu as un <b>Or/Pétrole</b> : clique-le pour une 3ᵉ action ou pour le vendre. Sinon, clique <b>Fin du tour</b>. Attention, chaque jeton dépensé rapproche un Événement pour la Forêt !`:''}`},
  // ---- Bleu
  {t:'Exploitant 2 · Acheter', seat:'bleu', only:{a:'eact',k:'acheter'}, hl:['.aslot[data-a="eact"][data-k="acheter"]'], wait:()=>UI.flow&&UI.flow.act==='acheter', txt:()=>`Au tour de l’<b>Exploitant 2</b>, le rival du premier.<br>👉 Clique une case sous <b>Acheter</b>.`},
  {t:'Acheter une carte', seat:'bleu', hl:['#river'], wait:()=>!UI.flow&&tActs()>=1, txt:()=>`👉 Clique une carte de la <b>Rivière</b> que tu peux payer (tu as <b>${S.expl.bleu.money} $</b>).<br>Elle se glisse sous ton plateau :<br>• <b>3 Animaux</b> donnent 1 ⭐ ;<br>• <b>2 Personnes</b> retournent un jeton d’action sur sa face ② ;<br>• chaque <b>Esprit</b> réduit de 1 $ le coût de tes Atouts.`},
