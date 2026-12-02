@@ -1032,8 +1032,8 @@ function weaken(id, by){
   if (p.weak) { z.piece=null; S.expl[p.owner].prod[p.kind]++; log(`${PROD[p.kind]} ${NAME(p.owner)} retiré : il retourne dans sa réserve.`); fly(TOK(`${p.owner}_${p.kind}_v`),{zone:id},{sel:`#sum-${p.owner} h3`}); }
   else { p.weak=true; log(`${PROD[p.kind]} ${NAME(p.owner)} affaibli.`); ANIM.push({type:'flip',zone:id,from:TOK(`${p.owner}_${p.kind}_r`),to:TOK(`${p.owner}_${p.kind}_v`)}); }
 }
-function upgradeToken(c){ const e=S.expl[c]; let k=-1; for(let i=e.tokens.length-1;i>=0;i--) if(e.tokens[i].v===1){ k=i; break; }
-  if (k<0) return; e.tokens[k].v=2; log(`${CAP(NAME(c))} retourne un jeton ① en ② (2 Personnes).`); ANIM.push({type:'tokup',c,i:k}); }
+function upgradeToken(c,why){ const e=S.expl[c]; let k=-1; for(let i=e.tokens.length-1;i>=0;i--) if(e.tokens[i].v===1){ k=i; break; }
+  if (k<0) return false; e.tokens[k].v=2; log(`${CAP(NAME(c))} retourne un jeton ① en ② (${why||'2 Personnes'}).`); ANIM.push({type:'tokup',c,i:k}); return true; }
 function gainVP(c, n, why){ const e=S.expl[c]; GS(c,'vp',why.replace(/\d+ /,''),n); if(FAST){ const st=S.st||(S.st={vp:{},cons:{}}); st.vp[why]=(st.vp[why]||0)+n; } if (DISPVP[c]===undefined) DISPVP[c]=e.vp; const from=e.vp; e.vp += n; log(`${CAP(NAME(c))} gagne ${n} Prestige (${why}).`, true); vpPopup(c, n, why, from, e.vp); }
 function moveConscience(n, why){
   GS('F','cons',why,n);
@@ -1638,10 +1638,10 @@ function refillObjectifs(){ while (S.objectifs.length<2){ const nx=S.decks.objec
    CARTES ATOUT (Exploitants) — achetées depuis la main via « Acheter »
    ========================================================= */
 const ATOUTS = [
-  ['Bulldozer',2],['Influenceur',3],['Chargeur de bois',1],['Silo',3],['Drone semeur',2],['Camion à bétail',1],['Hélicoptère',2],['Clôture électrifiée',1],
-  ['Hormones de croissance',2],['Graines brevetées',2],['Cuve de macération',2],['Engrais fertilisant',2],['Évangéliste',3],['Braconniers',3],['Mercenaires',2],['Vétérinaire',1],
-  ['Banquier',1],['Narcotrafiquant',2],['Incendiaire',2],['Avion d’épandage',2],['Gestionnaire de fortune',1],['Orpailleur',1],['Prospecteur',1],['Gouverneur',3],
-  ['Titre de propriété',2],['Lobbyiste',2],['Moissonneuse batteuse',1],['Pelle mécanique',3],['Pompe hydraulique',2],['Téléphone satellite',1],
+  ['Bulldozer',3],['Influenceur',4],['Chargeur de bois',2],['Silo',4],['Drone semeur',3],['Camion à bétail',2],['Hélicoptère',3],['Clôture électrifiée',2],
+  ['Hormones de croissance',3],['Graines brevetées',3],['Cuve de macération',3],['Engrais fertilisant',3],['Évangéliste',3],['Braconniers',3],['Mercenaires',3],['Vétérinaire',2],
+  ['Banquier',2],['Narcotrafiquant',3],['Incendiaire',3],['Avion d’épandage',3],['Gestionnaire de fortune',2],['Orpailleur',2],['Prospecteur',2],['Gouverneur',4],
+  ['Titre de propriété',3],['Lobbyiste',3],['Moissonneuse batteuse',2],['Pelle mécanique',4],['Pompe hydraulique',3],['Téléphone satellite',2],
 ].map(([name,cost],i)=>({ id:'E'+String(i+1).padStart(2,'0'), name, cost, img:`img/cards/at${String(i+1).padStart(2,'0')}.webp` }));
 ATOUTS.forEach(c=>CARD[c.id]=c);
 BACK.at='img/cards/back_at.webp';
@@ -1661,7 +1661,7 @@ function discardAtout(c, id){ const e=S.expl[c]; if(FAST&&!SIM){ const st=S.st||
 function deforestOne(c, id, quiet){
   const e=S.expl[c], z=Z(id); if (!z.forest) return;
   z.forest--;
-  if (S.turn && S.turn.autoHarvest){ e.money++; statM(c,'+Récolte du bois',1); S.forest.C++; log(`${CAP(NAME(c))} déforeste et récolte aussitôt (+1 $, Chargeur de bois).`); fly(TOK('foret_r'),{zone:id},{sel:'#sum-F .c-C'}); }
+  if (S.turn && S.turn.autoHarvest){ e.money+=2; statM(c,'+Récolte du bois',2); S.forest.C++; log(`${CAP(NAME(c))} déforeste et récolte aussitôt (+2 $, Chargeur de bois).`); fly(TOK('foret_r'),{zone:id},{sel:'#sum-F .c-C'}); }
   else if (e.storage.forest<(hasCt(c,'C13')?4:2)){ e.storage.forest++; if(!quiet) log(`${CAP(NAME(c))} déforeste (bois en stockage).`); fly(TOK('foret_r'),{zone:id},{sel:`#sum-${c} .c-bois`}); }
   else { S.forest.C++; if(!quiet) log(`${CAP(NAME(c))} déforeste — stockage plein, le jeton va en C du Protecteur.`); fly(TOK('foret_r'),{zone:id},{sel:'#sum-F .c-C'}); }
   if (!z.forest && S.turn && cur()===c) tct().emptied++;
@@ -1685,7 +1685,7 @@ const AT_EFFECT = {
   E01(c,done){ // Bulldozer
     pickZones('Bulldozer','Cliquez une zone adjacente (sans Peuple) à raser',()=>explAdj(c).filter(id=>isWooded(id)&&!Z(id).meeple),1,id=>{ const n=Z(id).forest; for(let i=0;i<n;i++) deforestOne(c,id,true); log(`Bulldozer : ${n} jeton(s) Forêt retirés.`); },done); },
   E02(c,done){ ask({title:'Influenceur',prompt:'Quel alignement déplacer d’un cran vers les Exploitants (à droite) ?',buttons:ARENAS.map(a=>({lbl:ARENA_LABEL[a],dis:S.align[a]===0,fn:()=>{ S.align[a]--; log(`Influenceur : l’alignement ${ARENA_LABEL[a]} avance d’un cran vers la droite (Exploitants).`, true); askDone(done); }}))}); },
-  E03(c,done){ S.turn.autoHarvest=true; log('Chargeur de bois : tout bois retiré ce tour est récolté automatiquement.'); done(); },
+  E03(c,done){ S.turn.autoHarvest=true; log('Chargeur de bois : chaque Forêt retirée ce tour rapporte aussitôt 2 $.'); done(); },
   E04(c,done){ ['soja','betail','coca'].forEach(k=>{ if(myProd(c,k).length) harvestKind(c,k); }); done(); },
   E05(c,done){ pickZones('Drone semeur','Cliquez une zone vide pour y placer un Soja',()=>S.expl[c].prod.soja?allZ().filter(isEmpty):[],2,id=>{ placeProd(c,'soja',id); },done); },
   E06(c,done){ pickZones('Camion à bétail','Cliquez une zone vide pour y placer un Bétail',()=>S.expl[c].prod.betail?allZ().filter(isEmpty):[],1,id=>{ placeProd(c,'betail',id); },done); },
@@ -1695,8 +1695,9 @@ const AT_EFFECT = {
   E08(c,done){ const adj=new Set(explAdj(c)); const list=allZ().filter(id=>Z(id).meeple&&adj.has(id));
     if(!list.length){ log('Clôture électrifiée : aucun Peuple adjacent.'); return done(); }
     let i=0; const step=()=>{ if(i>=list.length) return askDone(done); const from=list[i]; const tz={};
-      allZ().filter(t=>isWooded(t)&&!Z(t).meeple&&!adj.has(t)).forEach(t=>tz[t]=()=>{ Z(from).meeple=false; Z(t).meeple=true; i++; step(); });
-      ask({title:'Clôture électrifiée',prompt:`Où repousser ce Peuple ? (${i+1}/${list.length}) — zone boisée non adjacente à vous`,zones:tz,buttons:[{lbl:'Laisser sur place',fn:()=>{ i++; step(); }}]}); }; step(); },
+      allZ().filter(t=>t!==from&&isWooded(t)&&!Z(t).meeple).forEach(t=>tz[t]=()=>{ Z(from).meeple=false; Z(t).meeple=true; i++; step(); });
+      if (!Object.keys(tz).length){ i++; return step(); }
+      ask({title:'Clôture électrifiée',prompt:`Où déplacer ce Peuple ? (${i+1}/${list.length}) — n’importe quelle zone boisée`,zones:tz}); }; step(); },
   E09(c,done){ harvestCustom(c,myProd(c,'betail'),1,true,'récolte ses Bétail sans les affaiblir (Hormones)'); done(); },
   E10(c,done){ const mine=myProd(c,'soja'); const adv=prodZones('soja').filter(id=>Z(id).piece.owner!==c&&ZB[id].adj.some(a=>mine.includes(a)));
     harvestCustom(c,[...mine,...adv],1,false,`récolte ses Soja et ${adv.length} Soja adverse(s) (Graines brevetées)`); done(); },
@@ -1706,7 +1707,7 @@ const AT_EFFECT = {
       S.river.forEach((sl,i)=>{ if(sl&&sl.k==='pr'&&!sl.hidden&&CARD[sl.id].type==='Personne') river[i]=()=>{ gainRiverCard(c,i); k++; step(); }; });
       ask({title:'Évangéliste',prompt:`Cliquez une Personne de la Rivière (${k+1}/2)`,river,buttons:[{lbl:'Terminer',fn:()=>askDone(done)}]}); }; step(); },
   E14(c,done){ markInfo(); const e=S.expl[c]; let kept=[];
-    for(let i=0;i<3;i++){ const id=S.decks.protecteurs.shift(); if(!id) break; if(CARD[id].type==='Animal'){ e.cards.Animal.push(id); kept.push(CARD[id].name); } else S.discard.push(id); }
+    for(let i=0;i<4;i++){ const id=S.decks.protecteurs.shift(); if(!id) break; if(CARD[id].type==='Animal'){ e.cards.Animal.push(id); kept.push(CARD[id].name); } else S.discard.push(id); }
     log(`Braconniers : ${kept.length?'garde '+kept.join(', '):'aucun Animal pioché'}.`); done(); },
   E15(c,done){ if(S.mayantu){ log('Mercenaires : Mayantu protège les Peuples.'); return done(); }
     pickZones('Mercenaires','Cliquez un Peuple sur une zone boisée à retirer',()=>allZ().filter(id=>Z(id).meeple&&isWooded(id)),3,id=>chaseMeeple(id),done); },
@@ -1722,11 +1723,12 @@ const AT_EFFECT = {
     for (const s of [3,6,9]) if (from<s&&e.donation>=s&&e.meeplesDon.includes(s)){ e.meeplesDon=e.meeplesDon.filter(x=>x!==s); e.meeplesHand++; log(`${CAP(NAME(c))} récupère un meeple (palier ${s}).`); regenerate(3); }
     done(); },
   E22(c,done){ const n=occupies(c,'mine'); S.expl[c].money+=3*n; statM(c,'+Effets d’Atouts',3*n); log(`Orpailleur : +${3*n} $ (${n} gisement(s) minier(s)).`); done(); },
-  E23(c,done){ const used=[]; const cand=()=>allZ().filter(id=>isDense(id)&&!Z(id).res&&!used.includes(id));
-    const put=(kind,next)=>{ if(!S.reserve[kind]) return next(); const zones={}; cand().forEach(id=>zones[id]=()=>{ Z(id).res=kind; S.reserve[kind]--; used.push(id); log(`Prospecteur : 1 ${kind==='or'?'Or':'Pétrole'} placé sous une zone dense.`); next(); });
-      ask({title:'Prospecteur',prompt:`Cliquez une zone dense sans ressource pour y glisser 1 ${kind==='or'?'Or':'Pétrole'}.`,zones}); };
-    put('or',()=>put('petrole',()=>askDone(done))); },
-  E24(c,done){ drawContrats(c,3); done(); },
+  E23(c,done){ const e=S.expl[c];
+    if (occupies(c,'oil')>=1&&occupies(c,'mine')>=1){ let g=[]; if(S.reserve.or){ S.reserve.or--; e.storage.or++; g.push('1 Or'); fly(TOK('or_r'),{sel:'#evdeck'},{sel:`#sum-${c} .c-or`}); } if(S.reserve.petrole){ S.reserve.petrole--; e.storage.petrole++; g.push('1 Pétrole'); fly(TOK('petrole_r'),{sel:'#evdeck'},{sel:`#sum-${c} .c-petrole`},150); } log(`Prospecteur : ${CAP(NAME(c))} prend ${g.join(' et ')||'rien (réserve vide)'}.`, true); }
+    else log('Prospecteur : il faut occuper au moins 1 gisement pétrolier et 1 gisement minier.');
+    done(); },
+  E24(c,done){ const e=S.expl[c]; if(!e.contrats.length){ log('Gouverneur : aucun Contrat en main.'); return done(); }
+    ask({title:'Gouverneur',prompt:'Quel Contrat valider (sans en remplir les conditions) ?',buttons:e.contrats.map(id=>({lbl:CARD[id].name,fn:()=>{ UI.ask=null; validateContract(c,id,'Gouverneur'); askDone(done); }}))}); },
   E25(c,done){ const e=S.expl[c];
     pickZones('Titre de propriété','Cliquez une production adverse adjacente',()=>explAdj(c).filter(id=>isProd(id)&&Z(id).piece.owner!==c),1,id=>{ weaken(id); weaken(id);
       if (!Z(id).piece) setTimeout(()=>ask({title:'Titre de propriété',prompt:'Quelle production placer sur la zone libérée ?',buttons:['betail','coca','soja'].map(k=>({lbl:PROD[k],dis:!e.prod[k],fn:()=>{ placeProd(c,k,id); askDone(done); }})).concat([{lbl:'Rien',fn:()=>askDone(done)}])}),0);
@@ -1735,9 +1737,12 @@ const AT_EFFECT = {
       ARENAS.forEach(a=>arenas[a+'|ex']=()=>{ e.meeplesHand--; S.arenas[a][c]++; step(); });
       ask({title:'Lobbyiste',prompt:`Cliquez une Arène pour chaque meeple (${e.meeplesHand} restant(s)).`,arenas}); }; step(); },
   E27(c,done){ harvestKind(c,'soja'); harvestKind(c,'soja'); done(); },
-  E28(c,done){ if(occupies(c,'mine')>=1&&S.reserve.or){ S.reserve.or--; S.expl[c].storage.or++; fly(TOK('or_r'),{sel:'#evdeck'},{sel:`#sum-${c} .c-or`}); log('Pelle mécanique : +1 Or.'); } else log('Pelle mécanique : aucun gisement minier occupé.'); done(); },
-  E29(c,done){ if(occupies(c,'oil')>=2&&S.reserve.petrole){ S.reserve.petrole--; S.expl[c].storage.petrole++; fly(TOK('petrole_r'),{sel:'#evdeck'},{sel:`#sum-${c} .c-petrole`}); log('Pompe hydraulique : +1 Pétrole.'); } else log('Pompe hydraulique : moins de 2 gisements pétroliers occupés.'); done(); },
-  E30(c,done){ drawAtouts(c,3); done(); },
+  E28(c,done){ if(occupies(c,'mine')>=1){ if(upgradeToken(c,'Pelle mécanique')) {} else log('Pelle mécanique : aucun jeton ① à améliorer.'); } else log('Pelle mécanique : aucun gisement minier occupé.'); done(); },
+  E29(c,done){ if(occupies(c,'oil')>=2){ if(upgradeToken(c,'Pompe hydraulique')) {} else log('Pompe hydraulique : aucun jeton ① à améliorer.'); } else log('Pompe hydraulique : moins de 2 gisements pétroliers occupés.'); done(); },
+  E30(c,done){ const got=[]; for(let i=0;i<3;i++){ if(!S.decks.atouts.length){ S.decks.atouts=shuffle(S.discardAt||[]); S.discardAt=[]; } const id=S.decks.atouts.shift(); if(id) got.push(id); }
+    markInfo(); if(!got.length){ log('Téléphone satellite : plus d’Atouts.'); return done(); }
+    const discardRest=keep=>got.filter(x=>x!==keep).forEach(x=>(S.discardAt=S.discardAt||[]).push(x));
+    ask({title:'Téléphone satellite',prompt:'Choisis l’Atout à jouer gratuitement (les autres sont défaussés).',buttons:got.map(id=>({lbl:CARD[id].name,fn:()=>{ UI.ask=null; discardRest(id); (S.discardAt=S.discardAt||[]).push(id); log(`Téléphone satellite : ${CAP(NAME(c))} joue gratuitement « ${CARD[id].name} ».`, true); flash(CARD[id].img); UI.effDone=done; AT_EFFECT[id](c,done); }})).concat([{lbl:'Aucun',fn:()=>{ discardRest(null); askDone(done); }}])}); },
 };
 function gainRiverCard(c, i){ // achat/prise d'une carte Protecteur de la Rivière, avec ses bonus
   const e=S.expl[c], sl=S.river[i], card=CARD[sl.id];
@@ -1813,7 +1818,10 @@ function checkContracts(){
   if (!S||S.over||!S.turn||UI.flow||UI.ask||UI.extra||S.pending.length) return;
   const c=cur(); if (c==='F') return;
   const e=S.expl[c];
-  for (const id of e.contrats.slice()) if (ctOk(c,id)){
+  for (const id of e.contrats.slice()) if (ctOk(c,id)) validateContract(c,id);
+}
+function validateContract(c,id,why){
+  const e=S.expl[c]; {
     e.contrats=e.contrats.filter(x=>x!==id); (e.ctDone=e.ctDone||[]).push(id); S.flags.contrat=true; markInfo();
     log(`📜 ${CAP(NAME(c))} réussit le Contrat « ${CARD[id].name} » : il améliore son action ${EXPL_ACTIONS[CARD[id].act]}.`, true);
     popup({cls:'pobj',dur:2600,html:`<div class="ptitle">📜 Contrat réussi</div><img class="pcard" src="${CARD[id].img}" style="width:220px"><div class="pname" style="color:${COLOR[c]}">${CAP(NAME(c))}</div><div class="psub">obtient le titre « ${esc(CARD[id].name)} » — action ${EXPL_ACTIONS[CARD[id].act]} améliorée</div>`});
