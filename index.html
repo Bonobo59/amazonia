@@ -1641,7 +1641,7 @@ const ATOUTS = [
   ['Bulldozer',3],['Influenceur',4],['Chargeur de bois',2],['Silo',4],['Drone semeur',3],['Camion à bétail',2],['Hélicoptère',3],['Clôture électrifiée',2],
   ['Hormones de croissance',3],['Graines brevetées',3],['Cuve de macération',3],['Engrais fertilisant',3],['Évangéliste',3],['Braconniers',3],['Mercenaires',3],['Vétérinaire',2],
   ['Banquier',2],['Narcotrafiquant',3],['Incendiaire',3],['Avion d’épandage',3],['Gestionnaire de fortune',2],['Orpailleur',2],['Prospecteur',2],['Gouverneur',4],
-  ['Titre de propriété',3],['Lobbyiste',3],['Moissonneuse batteuse',2],['Pelle mécanique',4],['Pompe hydraulique',3],['Téléphone satellite',2],
+  ['Titre de propriété',3],['Lobbyiste',3],['Moissonneuse batteuse',2],['Pelleteuse',4],['Tour de forage',3],['Téléphone satellite',2],
 ].map(([name,cost],i)=>({ id:'E'+String(i+1).padStart(2,'0'), name, cost, img:`img/cards/at${String(i+1).padStart(2,'0')}.webp` }));
 ATOUTS.forEach(c=>CARD[c.id]=c);
 BACK.at='img/cards/back_at.webp';
@@ -1737,8 +1737,8 @@ const AT_EFFECT = {
       ARENAS.forEach(a=>arenas[a+'|ex']=()=>{ e.meeplesHand--; S.arenas[a][c]++; step(); });
       ask({title:'Lobbyiste',prompt:`Cliquez une Arène pour chaque meeple (${e.meeplesHand} restant(s)).`,arenas}); }; step(); },
   E27(c,done){ harvestKind(c,'soja'); harvestKind(c,'soja'); done(); },
-  E28(c,done){ if(occupies(c,'mine')>=1){ if(upgradeToken(c,'Pelle mécanique')) {} else log('Pelle mécanique : aucun jeton ① à améliorer.'); } else log('Pelle mécanique : aucun gisement minier occupé.'); done(); },
-  E29(c,done){ if(occupies(c,'oil')>=2){ if(upgradeToken(c,'Pompe hydraulique')) {} else log('Pompe hydraulique : aucun jeton ① à améliorer.'); } else log('Pompe hydraulique : moins de 2 gisements pétroliers occupés.'); done(); },
+  E28(c,done){ if(occupies(c,'mine')>=1){ if(upgradeToken(c,'Pelleteuse')) {} else log('Pelleteuse : aucun jeton ① à améliorer.'); } else log('Pelleteuse : aucun gisement minier occupé.'); done(); },
+  E29(c,done){ if(occupies(c,'oil')>=2){ if(upgradeToken(c,'Tour de forage')) {} else log('Tour de forage : aucun jeton ① à améliorer.'); } else log('Tour de forage : moins de 2 gisements pétroliers occupés.'); done(); },
   E30(c,done){ const got=[]; for(let i=0;i<3;i++){ if(!S.decks.atouts.length){ S.decks.atouts=shuffle(S.discardAt||[]); S.discardAt=[]; } const id=S.decks.atouts.shift(); if(id) got.push(id); }
     markInfo(); if(!got.length){ log('Téléphone satellite : plus d’Atouts.'); return done(); }
     const discardRest=keep=>got.filter(x=>x!==keep).forEach(x=>(S.discardAt=S.discardAt||[]).push(x));
