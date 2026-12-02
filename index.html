@@ -548,14 +548,14 @@ main{min-width:0}
 #rot{display:none;position:fixed;inset:0;z-index:2000;background:#0b130e;color:#e8efe9;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:18px;gap:14px}
 #rot .ph{font-size:64px;animation:rotph 1.8s ease-in-out infinite}
 @keyframes rotph{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
-body.mob.portrait #rot{display:flex}
+
 #mside{display:none}
-body.mob{overflow:hidden}
-body.mob .wrap{display:block;padding:0;max-width:none;margin:0}
+body.mob:not(.por){overflow:hidden}
+body.mob:not(.por) .wrap{display:block;padding:0;max-width:none;margin:0}
 body.mob{background:#0b130e}
-body.mob .boardWrap{position:fixed;left:0;top:calc((100dvh - min(100dvh,66vw*1671/2212))/2);height:auto;aspect-ratio:2212/1671;width:min(calc(100dvh*2212/1671),66vw);z-index:1;overflow:hidden}
-body.mob .board{border-radius:0;box-shadow:none}
-body.mob #mside{display:flex;flex-direction:column;position:fixed;top:0;right:0;bottom:0;left:min(calc(100dvh*2212/1671),66vw);background:var(--bg);border-left:1px solid var(--line);z-index:30}
+body.mob:not(.por) .boardWrap{position:fixed;left:0;top:calc((100dvh - min(100dvh,66vw*1671/2212))/2);height:auto;aspect-ratio:2212/1671;width:min(calc(100dvh*2212/1671),66vw);z-index:1;overflow:hidden}
+body.mob:not(.por) .board{border-radius:0;box-shadow:none}
+body.mob:not(.por) #mside{display:flex;flex-direction:column;position:fixed;top:0;right:0;bottom:0;left:min(calc(100dvh*2212/1671),66vw);background:var(--bg);border-left:1px solid var(--line);z-index:30}
 body.mob #mside .mtop{display:flex;align-items:center;gap:4px;padding:4px 6px;background:#0b130e;border-bottom:1px solid var(--line);flex-wrap:nowrap}
 body.mob #mside .mtabs{display:flex;gap:3px;flex:1;min-width:0}
 body.mob #mside .mtabs button{flex:1;padding:5px 2px;font-size:11px;font-weight:800;border-radius:7px;border:1px solid var(--line);background:#16251d;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -569,7 +569,7 @@ body.mob #mside .mbody{flex:1;overflow:auto;padding:6px;display:flex;flex-direct
 body.mob #mside [data-mt]{display:none}
 body.mob #mside[data-tab="jeu"] [data-mt="jeu"],body.mob #mside[data-tab="joueurs"] [data-mt="joueurs"],body.mob #mside[data-tab="infos"] [data-mt="infos"],body.mob #mside[data-tab="journal"] [data-mt="journal"]{display:flex}
 body.mob #mside .mrnd{font-size:10px;color:var(--mut);padding:2px 6px;line-height:1.2}
-body.mob .top{display:none}
+body.mob:not(.por) .top{display:none}
 body.mob .menu .dd{right:0;left:auto;top:100%}
 /* barre d'action compacte */
 body.mob .abar{position:static;padding:6px;margin:0;border-radius:10px;box-shadow:none}
@@ -632,6 +632,35 @@ body.mob .sbox{padding:10px}
 body.mob .sbox h1{font-size:44px}
 body.mob .startm{align-items:flex-start;overflow:auto}
 
+
+
+/* ================= MODE TÉLÉPHONE PORTRAIT : une seule page qui défile (comme Arctica) ================= */
+body.por{overflow-x:hidden}
+body.por .top{padding:4px 8px;gap:6px;flex-wrap:nowrap;min-height:38px;box-sizing:border-box}
+body.por .top h1{font-size:19px;margin:0;letter-spacing:.04em}
+body.por .top>.sub:not(#roundLbl),body.por #viewSeg,body.por #liveLbl{display:none}
+body.por #roundLbl{font-size:11px;line-height:1.15;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.por #bUndo{font-size:12px;padding:5px 8px;white-space:nowrap}
+body.por #bMenu{font-size:12px;padding:5px 8px}
+body.por .wrap{display:flex;flex-direction:column;gap:8px;padding:6px 4px 12px;max-width:none}
+body.por main,body.por aside.side{display:contents}
+body.por .abar{order:1;position:sticky!important;top:38px;z-index:55;box-shadow:0 6px 16px #000b!important;max-height:46dvh;overflow:auto}
+body.por .boardWrap{order:2;width:100%}
+body.por .board{border-radius:8px}
+body.por #handPanel{order:3}
+body.por .objpanel{order:4}
+body.por #sumbar{order:5}
+body.por #players{order:6}
+body.por #evpanel{order:7}body.por #frpanel{order:8}
+body.por .side>.panel:has(#log){order:9}
+body.por #projpanel{order:10}
+body.por .river{margin-top:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 4px}
+body.por .objs .card{width:calc(50% - 4px)}
+body.por .sumbar,body.por .players{zoom:.62}
+body.por .log{max-height:none}
+body.por .coach{position:fixed!important;left:4px!important;right:4px!important;bottom:4px!important;top:auto!important;width:auto!important;margin:0;max-height:34dvh;z-index:350}
+body.por.tutoon .wrap{padding-bottom:36dvh}
+body.por .toast{left:8px;right:8px;max-width:none;bottom:10px}
 
 /* tour par tour */
 .lseg{display:flex;gap:8px;margin:0 0 12px}.lseg .btn{flex:none;font-size:16px;padding:8px 16px}.lseg .btn.on{background:#3f8f3a;color:#fff;border-color:#24561f}
@@ -737,6 +766,10 @@ body.mob .startm .mhero .tagline{font-size:13px;margin-top:2px}
 body.mob .startm .hgrid{grid-template-columns:1fr 1fr;gap:10px}
 body.mob .startm .mcard{padding:10px 12px}body.mob .startm .mcard h2{font-size:17px}body.mob .startm .mtxt{font-size:12px;margin-bottom:8px}
 body.mob .startm .mbig{padding:9px;font-size:14px}
+body.por .startm .hgrid{grid-template-columns:1fr}
+body.por .startm .mhero{height:150px;padding:0 20px}
+body.por .startm .mhero .mtitle{font-size:64px!important}
+body.por .startm .home{width:94vw}
 </style>
 </head>
 <body>
@@ -3527,8 +3560,13 @@ function mobOff(){
 }
 function mobTab(t){ MOB.tab=t; const m=$('#mside'); if(!m) return; m.dataset.tab=t; m.querySelectorAll('[data-mtab]').forEach(b=>{ b.classList.toggle('on',b.dataset.mtab===t); if(b.dataset.mtab===t) b.classList.remove('ping'); }); $('#mbody').scrollTop=0; }
 function mobCheck(){
-  const ph=isPhone(); document.body.classList.toggle('portrait', ph && innerHeight>innerWidth);
-  if (ph&&!MOB.on) mobOn(); else if (!ph&&MOB.on) mobOff();
+  const ph=isPhone(), por=ph&&innerHeight>innerWidth, land=ph&&!por, was=document.body.classList.contains('por');
+  if (!land&&MOB.on) mobOff();
+  document.body.classList.toggle('por', por);
+  if (por) document.body.classList.add('mob');
+  if (land&&!MOB.on) mobOn();
+  if (!ph) document.body.classList.remove('mob');
+  if (was!==por && typeof S!=='undefined' && S) try{ render(); }catch(e){}
 }
 function mobAfterRender(){
   if (!MOB.on||!S) return;
@@ -3540,7 +3578,7 @@ function mobAfterRender(){
   MOB.lastTurn=key;
   if (MOB.tab!=='journal'){ const b=document.querySelector('[data-mtab="journal"]'); }
 }
-(function(){ const r0=render; render=function(){ const out=r0.apply(this,arguments); try{ mobAfterRender(); }catch(e){} return out; }; })();
+(function(){ const r0=render; render=function(){ const out=r0.apply(this,arguments); try{ document.body.classList.toggle('tutoon', !!(S&&S.tuto&&document.querySelector('.coach'))); mobAfterRender(); }catch(e){} return out; }; })();
 document.addEventListener('click',ev=>{ const t=ev.target;
   const tb=t.closest('[data-mtab]'); if (tb){ mobTab(tb.dataset.mtab); return; }
   const mb=t.closest('[data-mob]'); if (mb){ if (mb.dataset.mob==='undo') $('#bUndo').click(); else { const m=$('#menu'); if (m.parentNode!==document.body){ document.body.appendChild(m); m.style.cssText='position:fixed;top:36px;right:6px;z-index:900'; $('#bMenu').style.display='none'; } m.classList.toggle('open'); } ev.stopPropagation(); return; }
