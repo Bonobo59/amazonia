@@ -156,7 +156,10 @@ main{min-width:0}
 .deck .stack .card{position:absolute;inset:0}
 .deck b{color:var(--txt)}
 .objs{display:flex;gap:8px;flex-wrap:wrap}
-.objs .card{width:100%}
+.objs .card{width:calc(50% - 4px)}
+.objs .projs{grid-template-columns:repeat(4,1fr);gap:6px}
+.objs .projs .card{width:100%}
+.objs .pown svg,.objs .pown img{width:18px;height:18px}
 .res{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .evrow{display:flex;gap:12px;align-items:center}
 .evdeck{position:relative;width:110px;flex:none}
@@ -680,9 +683,9 @@ body.mob #asbar{bottom:6px;font-size:12px;padding:4px 6px 4px 10px;gap:6px}body.
     <section class="players" id="players"></section>
   </main>
   <aside class="side">
+    <div class="panel objpanel"><h2>Objectifs en jeu</h2><div class="objs" id="objs"></div></div>
     <div class="sumbar" id="sumbar"></div>
     <div class="panel" id="handPanel" style="display:none"></div>
-    <div class="panel"><h2>Objectifs en jeu</h2><div class="objs" id="objs"></div></div>
     <div class="panel" id="evpanel"><h2>Événement</h2><div id="evbox"></div></div>
     <div class="panel" id="frpanel"><h2>Fresque</h2><div id="frbox"></div></div>
     <div class="panel"><h2>Journal</h2><ul class="log" id="log"></ul></div>
@@ -1080,7 +1083,7 @@ function flowTargets(){
       for (const k of ['betail','coca','soja']) T.buttons.push({lbl:`×${e.prod[k]}`,img:TOK(`${c}_${k}_r`),tip:PROD[k],sel:f.prodKind===k,dis:!e.prod[k],fn:()=>{f.prodKind=k;render();}});
       const exTg = hasCt(c,'C05') ? [...new Set([...adj, ...allZ().filter(id=>ZB[id].adj.some(a=>{ const p=Z(a).piece; return p&&p.owner&&p.owner!==c; }))])] : adj;
       if (f.prodKind && e.prod[f.prodKind]) add(exTg.filter(isEmpty), id=>{ const k=f.prodKind; e.prod[k]--; Z(id).piece={type:'prod',kind:k,owner:c,weak:false}; fly(TOK(`${c}_${k}_r`),{sel:`#abar [data-k="${k}"]`,alt:`#sum-${c} h3`},{zone:id,hide:true}); log(`${CAP(NAME(c))} place ${PROD[k]}.`); if(!e.prod[k]) f.prodKind=['betail','coca','soja'].find(q=>e.prod[q]>0)||null; flowStep(); });
-      add(adj.filter(id=>{const p=Z(id).piece;return p&&p.type==='prod'&&p.owner!==c;}), id=>{ weaken(id); flowStep(); });
+      add(adj.filter(id=>{const p=Z(id).piece;return p&&p.type==='prod'&&p.owner!==c&&!(S.turn.wk||[]).includes(id);}), id=>{ (S.turn.wk=S.turn.wk||[]).push(id); weaken(id); flowStep(); }); // un même jeton ne peut être affaibli qu’une fois par tour avec Exploiter
       T.prompt='Cliquez une zone vide adjacente pour y placer la production choisie, ou une production adverse adjacente pour l’affaiblir.';
     }
     if (f.act==='recolter'){
@@ -2599,7 +2602,9 @@ function vpPopup(c, n, why, from, to){
 }
 function doPact(id){ const seat=cur(); snapshot();
       if (seat==='F'){ const X=UI.fx; UI.fx=null; S.turn.last={owner:'F',pact:id,X}; statAct('F','projet|'+X); S.forest.A-=X; S.forest.B+=X; S.turn.actions++; log(`Le Protecteur utilise le Projet « ${CARD[id].foret} ».`, true); UI.effDone=finishEffect; return OBJ[id].actF.run(finishEffect, X); }
-      const e=S.expl[seat]; S.turn.last={owner:seat,pact:id,v:e.tokens[UI.tok].v}; statAct('E','projet|'+e.tokens[UI.tok].v); e.tokens[UI.tok].used='projet'; UI.tok=null; S.turn.actions++; log(`${CAP(NAME(seat))} utilise le Projet « ${CARD[id].expl} ».`, true); UI.effDone=finishEffect; return OBJ[id].actE.run(seat, finishEffect); }
+      const e=S.expl[seat], r=UI.res; UI.res=null;
+      if (r){ S.turn.last={owner:seat,pact:id,res:r}; statAct('E','projet|'+r); e.storage[r]--; S.turn.usedRes=true; placeOnEvent(r); log(`${CAP(NAME(seat))} utilise 1 ${r==='or'?'Or':'Pétrole'} : action supplémentaire.`); }
+      else { S.turn.last={owner:seat,pact:id,v:e.tokens[UI.tok].v}; statAct('E','projet|'+e.tokens[UI.tok].v); e.tokens[UI.tok].used='projet'; UI.tok=null; S.turn.actions++; } log(`${CAP(NAME(seat))} utilise le Projet « ${CARD[id].expl} ».`, true); UI.effDone=finishEffect; return OBJ[id].actE.run(seat, finishEffect); }
 function stepTrack(kind,c,from,to){ if(from===to) return; (kind==='vp'?DISPVP:DISPDON)[c]=from; ANIM.push({type:'steps',kind,c,from,to}); }
 function runSteps(kind,c,from,to,done){
   const el=document.querySelector(`[data-trk="${kind}-${c}"]`), L=kind==='vp'?TRACK.prestige:TRACK.donation, D=kind==='vp'?DISPVP:DISPDON;
@@ -2762,7 +2767,7 @@ function renderSum(){
 
 const ACT_TIP={
   deforester:'Déforester : par point d’action, retirez 1 jeton Forêt d’une zone adjacente à vos jetons (stocké, max 2) — ou chassez 1 Peuple de la Forêt. Vider une zone vous donne son Or / Pétrole.',
-  exploiter:'Exploiter : par point d’action, placez 1 production (Bétail, Coca, Soja) sur une zone vide adjacente — ou affaiblissez 1 production adverse adjacente.',
+  exploiter:'Exploiter : par point d’action, placez 1 production (Bétail, Coca, Soja) sur une zone vide adjacente — ou affaiblissez 1 production adverse adjacente (un même jeton une seule fois par tour).',
   recolter:'Récolter : vendez votre bois stocké (1 $ chacun) ou récoltez tous vos jetons d’un type (Soja 3 $ ; Bétail 2 $ par zone vide reliée — toute la chaîne de zones vides qui le touche ; Coca 2 $ par jeton Exploitant adjacent ; 1 $ par unité si le jeton est affaibli). La valeur est affichée sur chaque jeton. Les jetons récoltés s’affaiblissent.',
   acheter:'Acheter : une carte Protecteur de la Rivière (coût en $), un Bien de luxe (10 + Conscience, +1 PV) — seulement sur l’emplacement du jeton presse et à sa droite pour la Rivière, ou un don à la Fondation Amazonie. (Les Atouts se jouent hors action : cliquez-en un dans votre main à tout moment de votre tour, entre deux actions.)',
   influencer:'Influencer : placez 1 meeple dans une Arène (ou déplacez-en un si tous sont posés).',
@@ -2780,7 +2785,7 @@ function acol(btnHtml, items){ return `<span class="acol">${btnHtml}${slotRow(it
 function eSlots(seat, attrs, disFn){ const e=S.expl[seat], seen={}; const L=[]; e.tokens.forEach((t,i)=>{ if(!t.used && seen[t.v]===undefined){ seen[t.v]=i; } });
   return Object.keys(seen).sort().map(v=>({attrs:`${attrs} data-i="${seen[v]}"`, dis:disFn(+v), tip:`Jouer avec un jeton de force ${v}`, html:`<img src="${TOK(seat+'_action_'+(+v===2?'v':'r'))}">`})); }
 function fSlots(attrs, disFn){ return [1,2,3].map(n=>({attrs:`${attrs} data-n="${n}"`, dis:disFn(n), tip:`Force ${n} (${n} jeton${n>1?'s':''} pris en A)`, html:`<b>${n}</b><img src="${TOK('foret_r')}">`})); }
-function pbtn(id,seat,attrs,dis){ const col=COLOR[seat==='F'?'F':seat]; return `<button class="btn abtn pbtn" style="--pc:${col}" ${attrs} ${dis?'disabled':''} title="${esc(seat==='F'?OBJ[id].actF.lbl:OBJ[id].actE.lbl)}"><img src="${halfImg(id,seat==='F'?'F':'E')}"><span>Projet</span></button>`; }
+function pbtn(id,seat,attrs,dis){ const col=COLOR[seat==='F'?'F':seat], F=seat==='F'; return `<span class="abw" data-tipx="${esc('Projet « '+(F?CARD[id].foret:CARD[id].expl)+' » : '+(F?OBJ[id].actF.lbl:OBJ[id].actE.lbl)+(F?' (force 1, 2 ou 3)':' (jeton d’action, Or ou Pétrole)'))}"><button class="btn abtn pbtn" style="--pc:${col}" ${attrs} ${dis?'disabled':''} title="${esc(seat==='F'?OBJ[id].actF.lbl:OBJ[id].actE.lbl)}"><img src="${halfImg(id,seat==='F'?'F':'E')}"><span>Projet</span></button></span>`; }
 function btn(lbl,attrs,cls='',dis=false,title=''){ return `<button class="btn ${cls}" ${attrs} ${dis?'disabled':''} title="${esc(title)}">${lbl}</button>`; }
 
 function who(seat, sub){ const m=(seat!=='F'&&S.expl[seat])?`<span class="whom"><img src="${TOK('argent_r')}">${S.expl[seat].money} $</span>`:(seat==='F'?`<span class="whom wf"><span class="tk"><img src="${TOK('foret_r')}"><b>A</b></span>${S.forest.A}</span>`:''); return `<div class="whoc"><span class="who" style="color:${COLOR[seat]}">${isAI(seat)?'🤖 ':''}${PLAYER(seat)}</span>${m}${sub?`<span class="whos">${sub}</span>`:''}</div>`; }
@@ -2857,7 +2862,7 @@ function renderBar(){
   h=`<div class="row">${who(seat,`Actions ${S.turn.actions}/2${notes?' · '+notes:''}`)}
     <div class="tokcol">${stack}${sale}</div>
     ${Object.entries(EXPL_ACTIONS).map(([k,l])=>{ const bad=()=>!canAct||S.block===k||(imp&&imp[0]!==k); return acol(abtn(seat+'_'+k,l,`data-k="${k}" tabindex="-1"`,false), [...eSlots(seat,`data-a="eact" data-k="${k}"`,bad),...rSlots(k)]); }).join('')}
-    ${S.projects.filter(p=>p.side==='E').map(p=>acol(pbtn(p.id,seat,`data-id="${p.id}" tabindex="-1"`,false), eSlots(seat,`data-a="pact" data-id="${p.id}"`,()=>!canAct||!!imp))).join('')}
+    ${S.projects.filter(p=>p.side==='E').map(p=>acol(pbtn(p.id,seat,`data-id="${p.id}" tabindex="-1"`,false), [...eSlots(seat,`data-a="pact" data-id="${p.id}"`,()=>!canAct||!!imp), ...rkinds.map(r=>({attrs:`data-a="xslot" data-pid="${p.id}" data-r="${r}"`, dis:!canRes||!!imp, tip:`Projet avec 1 ${r==='or'?'Or':'Pétrole'} (action supplémentaire)`, html:`<img src="${TOK(r==='or'?'or_r':'petrole_r')}">`}))])).join('')}
     ${endAsk?`<span class="prompt">Actions terminées : joue un Atout depuis ta main ou termine ton tour.</span>`:''}
     <span class="spacer"></span>${backBtn()}${canEnd?btn('Fin du tour','data-a="endturn"','pri'):''}</div>`;
   b.innerHTML=h;
@@ -3097,7 +3102,7 @@ document.addEventListener('click', ev=>{
     if (k==='res'){ UI.resSel=null; return useResource(a.dataset.k, a.dataset.mode); }
     if (k==='xact'){ const kind=UI.extra; UI.extra=null; return startExplAction(a.dataset.k, kind==='or'?2:1, kind); }
     if (k==='xcancel'){ UI.extra=null; return render(); }
-    if (k==='xslot'){ const r=a.dataset.r; const e=S.expl[cur()]; if(!e.storage[r]||S.turn.usedRes) return; UI.extra=null; return startExplAction(a.dataset.k, r==='or'?2:1, r); }
+    if (k==='xslot'){ const r=a.dataset.r; const e=S.expl[cur()]; if(!e.storage[r]||S.turn.usedRes) return; UI.extra=null; if (a.dataset.pid){ UI.res=r; return doPact(a.dataset.pid); } return startExplAction(a.dataset.k, r==='or'?2:1, r); }
     if (k==='pact'){ if (a.dataset.i!==undefined) UI.tok=+a.dataset.i; if (a.dataset.n!==undefined) UI.fx=+a.dataset.n; return doPact(a.dataset.id); }
     if (k==='fx'){ UI.fx=+a.dataset.n; return render(); }
     if (k==='fact'){ const X=a.dataset.n!==undefined?+a.dataset.n:UI.fx; UI.fx=null; if(!X) return; return startForestAction(a.dataset.k, X); }
@@ -3213,7 +3218,7 @@ const TUTO = [
  { t:'Les 5 actions des Exploitants', img:[], h:`
    <div class="tacts">
    <div>${TI('orange_deforester.webp')}<p><b>Déforester</b> : retirer un jeton Forêt d’une zone boisée adjacente (stocké pour être vendu, 2 max), ou chasser un Peuple de la Forêt.</p></div>
-   <div>${TI('orange_exploiter.webp')}<p><b>Exploiter</b> : poser une culture (Soja, Bétail ou Coca) sur une zone vide adjacente, ou affaiblir une culture adverse adjacente.</p></div>
+   <div>${TI('orange_exploiter.webp')}<p><b>Exploiter</b> : poser une culture (Soja, Bétail ou Coca) sur une zone vide adjacente, ou affaiblir une culture adverse adjacente (un même jeton une seule fois par tour).</p></div>
    <div>${TI('orange_recolter.webp')}<p><b>Récolter</b> tous les jetons d’un type : le bois stocké (1 $ chacun), le Soja (3 $), le Bétail (2 $ par zone vide <b>reliée</b> : toute la chaîne de zones vides qui le touche compte) ou la Coca (2 $ par jeton Exploitant adjacent). Une culture affaiblie ne rapporte plus que 1 $ par unité. La valeur est affichée sur chaque jeton. Une culture récoltée s’affaiblit, puis disparaît.</p></div>
    <div>${TI('orange_acheter.webp')}<p><b>Acheter</b> : une carte de la Rivière, un Bien de luxe (10 $ + Conscience)… ou faire un <b>don</b> à la Fondation Amazonie.</p></div>
    <div>${TI('orange_influencer.webp')}<p><b>Influencer</b> : placer un meeple dans une Arène. Les Atouts se piochent en fin de manche (1 à 3 selon l’alignement médiatique), 5 de chaque type au maximum en main.</p></div></div>
@@ -3222,7 +3227,7 @@ const TUTO = [
    <ul><li><b>Cartes Forêt achetées</b> : glissées sous ton plateau, elles donnent des bonus. 3 Animaux donnent 1 ⭐, 2 Personnes retournent un jeton d’action sur sa face verso, et chaque Esprit réduit de 1 $ le coût de tes Atouts.</li>
    <li><b>Atouts</b> : des coups spéciaux que tu joues depuis ta main <b>à tout moment de ton tour, sans action</b>, en payant leur prix (5 Atouts max).</li>
    <li><b>Contrats</b> : des défis. Quand tu remplis la condition, le Contrat se glisse sous une action et la <b>renforce pour toujours</b>. Tous les 3 Contrats : 1 ⭐. Tu en pioches aussitôt un nouveau. Tu peux garder 5 Contrats en main.</li>
-   <li><b>Objectifs</b> : former un motif précis sur le plateau, dans n’importe quel sens. Une case « production » du motif peut aussi être occupée par un <b>camp de base</b>. Chaque participant prend ses gains, puis la carte va sur un emplacement Projet : cette nouvelle action est activable par <b>tous</b> les Exploitants. Le nouvel Objectif n’est révélé qu’à la <b>fin du tour</b> du joueur, comme la Rivière.</li></ul>` },
+   <li><b>Objectifs</b> : former un motif précis sur le plateau, dans n’importe quel sens. Une case « production » du motif peut aussi être occupée par un <b>camp de base</b>. Chaque participant prend ses gains, puis la carte va sur un emplacement Projet : cette nouvelle action est activable par <b>tous</b> les Exploitants (avec un jeton d’action, un Or ou un Pétrole ; le Protecteur avec 1, 2 ou 3 de force). 4 Projets au maximum en tout : au-delà, l’Objectif réalisé est défaussé, les gains sont quand même pris. Le nouvel Objectif n’est révélé qu’à la <b>fin du tour</b> du joueur, comme la Rivière.</li></ul>` },
  { t:'Le tour de la Forêt', img:['img/boards/foret.webp'], h:`
    <p>La Forêt prend <b>1, 2 ou 3 jetons</b> ${TT('foret_r')} dans sa réserve <b>A</b> et les pose sur une action : c’est la <b>force X</b> de l’action.</p>
    <p>Dans cette version, la Forêt fait <b>2 actions par tour</b>. Elle peut garder des jetons pour plus tard.</p>
