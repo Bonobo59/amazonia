@@ -1039,6 +1039,7 @@ const isWooded = id => Z(id).forest >= 1;
 const isDense = id => Z(id).forest >= 3;
 const isEmpty = id => { const z=Z(id); return !z.forest && !z.res && !z.piece && !z.meeple; };
 const woodedCount = () => ZONES.filter(z=>isWooded(z.id)).length;
+const canThin = id => isWooded(id) && (Z(id).forest>1 || woodedCount()-1>=minWooded()); // retirer 1 Forêt sans passer sous le minimum judiciaire
 const minWooded = () => MIN_WOODED[S.align.judiciaire];
 function occupied(c){ return ZONES.filter(z=>Z(z.id).piece && Z(z.id).piece.owner===c).map(z=>z.id); }
 function explAdj(c){ const set=new Set(); occupied(c).forEach(id=>ZB[id].adj.forEach(a=>set.add(a))); return [...set]; }
@@ -1072,8 +1073,13 @@ function gainVP(c, n, why){ const e=S.expl[c]; GS(c,'vp',why.replace(/\d+ /,''),
 function moveConscience(n, why){
   GS('F','cons',why,n);
   if(FAST){ const st=S.st||(S.st={vp:{},cons:{}}); st.cons[why]=(st.cons[why]||0)+n; }
+  const before=S.conscience;
   for (let i=0;i<n;i++){ if (S.conscience>=12) break; S.conscience++; }
   log(`Conscience écologique +${n} → ${S.conscience} (${why}).`, true);
+  for (const t of [4,8]) if (before<t && S.conscience>=t){ // Fondation Amazonie : le plus avancé gagne 1 Prestige, égalité = personne
+    const m=Math.max(...EXPL.map(c=>S.expl[c].donation)), lead=EXPL.filter(c=>S.expl[c].donation===m);
+    if (m>0 && lead.length===1) gainVP(lead[0],1,'Premier donateur de la Fondation'); else log(`Conscience à ${t} : premiers donateurs ex aequo (ou aucun don), pas de Prestige.`);
+  }
   if (S.conscience>=12 && !S.over) { S.over = { winner:'F', why:'La Conscience écologique atteint la dernière case.' }; log('🌳 Le Protecteur gagne la partie !', true); }
 }
 function regenerate(n){ const k=Math.min(n,S.forest.C); S.forest.C-=k; S.forest.A+=k; log(`Le Protecteur régénère ${k} jeton(s) (C → A).`); }
@@ -1313,11 +1319,7 @@ function endRound(){
   const top=Math.max(...EXPL.map(c=>S.expl[c].vp));
   if (top>=4){ const cands=EXPL.filter(c=>S.expl[c].vp===top).sort((a,b)=>S.expl[b].money-S.expl[a].money); S.over={winner:cands[0],why:`${CAP(NAME(cands[0]))} atteint ${top} Prestige.`}; log(`🏆 ${NAME(cands[0])} gagne la partie !`, true); render(); return; }
   // e) Conscience
-  const before=S.conscience; moveConscience(1,'fin de manche');
-  if ((before===3&&S.conscience===4)||(before===7&&S.conscience===8)){
-    const m=Math.max(...EXPL.map(c=>S.expl[c].donation)), lead=EXPL.filter(c=>S.expl[c].donation===m);
-    if (m>0 && lead.length===1) gainVP(lead[0],1,'Premier donateur de la Fondation'); else log('Premiers donateurs ex aequo (ou aucun don) : pas de Prestige.');
-  }
+  moveConscience(1,'fin de manche');
   if (S.over){ render(); return; }
   // g) Pioche
   const [na,,ne]=MEDIA_DRAW[S.align.media];
@@ -1623,7 +1625,7 @@ const OBJ = {
   Obj06:{ F:()=>fAr('Obj06') && !!matchPattern([[0,0,pM],[1,0,pM],[-1,1,pM],[0,1,pP],[-1,2,pM]]),
           E:()=>{ const m=matchPattern([[0,0,pD],[-1,1,pD],[1,0,pP],[0,1,pP],[-1,2,pP]]); return m?m.slice(2):null; },
           actF:{lbl:'1 Peuple sur une zone boisée adjacente à une production',run:placePeuple('Patrouilles',()=>allZ().filter(id=>isWooded(id)&&ZB[id].adj.some(isProd)))},
-          actE:{lbl:'Retirer 2 jetons Forêt n’importe où',run(c,done){ pickZones('Scierie','Cliquez une zone boisée sans Peuple (1 jeton retiré)',()=>allZ().filter(id=>isWooded(id)&&!Z(id).meeple),2,id=>{ const z=Z(id); z.forest--; S.forest.C++; fly(TOK('foret_r'),{zone:id},{sel:'#sum-F .c-C'}); if(!z.forest&&z.res){ S.expl[c].storage[z.res]++; log(`${CAP(NAME(c))} prend 1 ${z.res==='or'?'Or':'Pétrole'} !`, true); z.res=null; } log('Scierie : 1 jeton Forêt retiré (vers C).'); },done,{repeat:true}); }} },
+          actE:{lbl:'Retirer 2 jetons Forêt n’importe où',run(c,done){ pickZones('Scierie','Cliquez une zone boisée sans Peuple (1 jeton retiré)',()=>allZ().filter(id=>canThin(id)&&!Z(id).meeple),2,id=>{ const z=Z(id); z.forest--; S.forest.C++; fly(TOK('foret_r'),{zone:id},{sel:'#sum-F .c-C'}); if(!z.forest&&z.res){ S.expl[c].storage[z.res]++; log(`${CAP(NAME(c))} prend 1 ${z.res==='or'?'Or':'Pétrole'} !`, true); z.res=null; } log('Scierie : 1 jeton Forêt retiré (vers C).'); },done,{repeat:true}); }} },
   Obj07:{ F:()=>fAr('Obj07') && !!matchMulti([[0,0,pD],[0,1,pM]],3),
           E:()=>matchPattern([[0,0,pP],[1,0,pP],[2,0,pP],[1,1,pP]]),
           actF:{lbl:'Régénérer 3',run(done){ regenerate(3); done(); }},
@@ -1722,7 +1724,8 @@ function deforestTunche(c,id){ const e=S.expl[c];
   log(`${CAP(NAME(c))} déforeste le jeton Tunche de son camp de base : il peut de nouveau réaliser des Objectifs.`, true); }
 const tuncheBlocked = c => allZ().some(id=>Z(id).tunche&&Z(id).piece&&Z(id).piece.owner===c);
 function deforestOne(c, id, quiet){
-  const e=S.expl[c], z=Z(id); if (!z.forest) return;
+  const e=S.expl[c], z=Z(id); if (!z.forest) return false;
+  if (z.forest===1 && woodedCount()-1<minWooded()){ log(`Impossible de vider cette zone : minimum ${minWooded()} zones boisées (Alignement judiciaire).`); return false; }
   z.forest--;
   if (S.turn && S.turn.autoHarvest){ e.money+=2; statM(c,'+Récolte du bois',2); S.forest.C++; log(`${CAP(NAME(c))} déforeste et récolte aussitôt (+2 $, Chargeur de bois).`); fly(TOK('foret_r'),{zone:id},{sel:'#sum-F .c-C'}); }
   else if (e.storage.forest<(hasCt(c,'C13')?4:2)){ e.storage.forest++; if(!quiet) log(`${CAP(NAME(c))} déforeste (bois en stockage).`); fly(TOK('foret_r'),{zone:id},{sel:`#sum-${c} .c-bois`}); }
@@ -1746,7 +1749,7 @@ function harvestCustom(c, ids, mult, noWeaken, label){
 
 const AT_EFFECT = {
   E01(c,done){ // Bulldozer
-    pickZones('Bulldozer','Cliquez une zone adjacente (sans Peuple) à raser',()=>explAdj(c).filter(id=>isWooded(id)&&!Z(id).meeple),1,id=>{ const n=Z(id).forest; for(let i=0;i<n;i++) deforestOne(c,id,true); log(`Bulldozer : ${n} jeton(s) Forêt retirés.`); },done); },
+    pickZones('Bulldozer','Cliquez une zone adjacente (sans Peuple) à raser',()=>explAdj(c).filter(id=>canThin(id)&&!Z(id).meeple),1,id=>{ const n0=Z(id).forest; for(let i=0;i<n0;i++) if(deforestOne(c,id,true)===false) break; log(`Bulldozer : ${n0-Z(id).forest} jeton(s) Forêt retirés.`); },done); },
   E02(c,done){ ask({title:'Influenceur',prompt:'Quel alignement déplacer d’un cran vers les Exploitants (à droite) ?',buttons:ARENAS.map(a=>({lbl:ARENA_LABEL[a],dis:S.align[a]===0,fn:()=>{ S.align[a]--; log(`Influenceur : l’alignement ${ARENA_LABEL[a]} avance d’un cran vers la droite (Exploitants).`, true); askDone(done); }}))}); },
   E03(c,done){ S.turn.autoHarvest=true; log('Chargeur de bois : chaque Forêt retirée ce tour rapporte aussitôt 2 $.'); done(); },
   E04(c,done){ ['soja','betail','coca'].forEach(k=>{ if(myProd(c,k).length) harvestKind(c,k); }); done(); },
@@ -1777,7 +1780,7 @@ const AT_EFFECT = {
   E16(c,done){ let n=0; myProd(c,'betail').forEach(id=>{ if(reinforce(id)) n++; }); log(`Vétérinaire : ${n} Bétail renforcé(s).`); done(); },
   E17(c,done){ const n=ARENAS.reduce((s,a)=>s+S.arenas[a][c],0); S.expl[c].money+=n; statM(c,'+Effets d’Atouts',n); log(`Banquier : +${n} $.`); done(); },
   E18(c,done){ pickZones('Narcotrafiquant','Cliquez une zone vide pour y placer votre Coca',()=>S.expl[c].prod.coca?allZ().filter(isEmpty):[],1,id=>{ placeProd(c,'coca',id); },done); },
-  E19(c,done){ pickZones('Incendiaire','Cliquez une zone sans Peuple pour retirer 1 Forêt',()=>allZ().filter(id=>isWooded(id)&&!Z(id).meeple),3,id=>deforestOne(c,id),done,{repeat:true}); },
+  E19(c,done){ pickZones('Incendiaire','Cliquez une zone sans Peuple pour retirer 1 Forêt',()=>allZ().filter(id=>canThin(id)&&!Z(id).meeple),3,id=>deforestOne(c,id),done,{repeat:true}); },
   E20(c,done){ const done2=[]; myProd(c,'soja').forEach(id=>{ if(reinforce(id)) done2.push(id); });
     const tg=new Set(); done2.forEach(id=>ZB[id].adj.forEach(a=>{ if(Z(a).meeple) tg.add(a); }));
     if (S.mayantu) tg.clear(); tg.forEach(id=>chaseMeeple(id));
