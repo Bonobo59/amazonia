@@ -976,7 +976,7 @@ function newGame(nb){ if (typeof UI!=="undefined"&&UI) UI.endShown=false; FPEND=
   s.fresque = { deck:shuffle(FRESQUES.map(f=>f.id)), active:[], done:[], max:1 };
   // K-P. exploitants
   const own = BASE_OWNER[nb];
-  for (const c of EXPL) s.expl[c] = { color:c, money:2, vp:0, donation:0, meeplesHand:3, meeplesDon:[3,6,9], participation:4,
+  for (const c of EXPL) s.expl[c] = { color:c, money:4, vp:0, donation:0, meeplesHand:3, meeplesDon:[3,6,9], participation:4,
     tokens:[1,1,1,1,2,2].map(v=>({v,used:null})), prod:{betail:2,coca:1,soja:3}, storage:{forest:0,petrole:0,or:0},
     cards:{Animal:[],Personne:[],Esprit:[]}, luxe:[], atouts:[], contrats:[], ctDone:[], bases:[] };
   ZONES.filter(z=>z.kind==='base').forEach(z=>{ const c=own[z.id]; s.zones[z.id].piece={type:'base',owner:c}; s.expl[c].bases.push(z.id); });
