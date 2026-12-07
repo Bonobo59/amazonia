@@ -1244,6 +1244,9 @@ function flowTargets(){
         if (card.type==='Animal'&&e.cards.Animal.length%3===0) gainVP(c,1,'3 Animaux');
         if (card.type==='Personne'&&e.cards.Personne.length%2===0) upgradeToken(c);
         flowStep(); }; });
+      S.river.forEach((sl,i)=>{ const cost=Math.max(0,TRACK.riverCost[i][1]-(hasCt(c,'C09')?1:0)); if (sl&&sl.k==='en'&&i>=pressIdx()&&e.money>=cost) T.river[i]=()=>{
+        if (e.money<cost || S.river[i]!==sl) return toast(`Il faut ${cost} $.`); e.money-=cost; statM(c,'-Cartes de la Rivière',cost); e.enqTaken=(e.enqTaken||0)+1; S.decks.enquetes.push(sl.id); S.river[i]=null; S.turn.riverChanged=true; markInfo();
+        log(`${CAP(NAME(c))} prend une Enquête de la Rivière pour ${cost} $ (elle ne pourra pas être publiée).`); flowStep(); }; });
       for (const n of [1,2,3]) T.buttons.push({lbl:`Don ${n} $`,dis:e.money<n||e.donation>=9||e.donation+n>9,fn:()=>{
         if (e.money<n) return toast(`Il faut ${n} $.`); const from=e.donation; e.money-=n; statM(c,'-Dons à la Fondation',n); e.donation=Math.min(9,e.donation+n+(hasCt(c,'C10')?1:0)); S.flags.donation=true; stepTrack('don',c,from,e.donation); log(`${CAP(NAME(c))} donne ${n} $ à la Fondation (${from} → ${e.donation}).`);
         for (const s of [3,6,9]) if (from<s&&e.donation>=s&&e.meeplesDon.includes(s)){ e.meeplesDon=e.meeplesDon.filter(x=>x!==s); e.meeplesHand++; log(`${CAP(NAME(c))} récupère un meeple (palier ${s}).`); regenerate(3); }
@@ -1698,7 +1701,7 @@ function realize(id, side, owners){
   else { log(`★ Les Exploitants réalisent « ${card.expl} ».`, true); S.flags.projetE=true;
     const ks=Object.keys(owners); ks.forEach(c=>{ if(ks.length>=2) S.expl[c].projCollab=true; else S.expl[c].projSolo=true; });
     for (const c in owners){ const e=S.expl[c]; e.money+=perTok; statM(c,'+Objectifs réalisés',perTok); e.projCount=(e.projCount||0)+1; if(e.participation) e.participation--; log(`${CAP(NAME(c))} gagne ${perTok} $ (participation à l’Objectif).`); if (e.projCount%2===0) gainVP(c,1,'paire de Projets'); } }
-  if (S.projects.length<4) S.projects.push({id,side,owners:side==='E'?Object.keys(owners):[],by:side==='E'?cur():'F'}); else log('Les 4 emplacements de Projet sont pleins : la carte est défaussée.');
+  S.projects.push({id,side,owners:side==='E'?Object.keys(owners):[],by:side==='E'?cur():'F'}); if(0) log('Les 4 emplacements de Projet sont pleins : la carte est défaussée.');
   markInfo(); // l’Objectif réalisé n’est remplacé qu’à la fin du tour du joueur (comme la Rivière)
 }
 function refillObjectifs(){ while (S.objectifs.length<2){ const nx=S.decks.objectifs.shift(); if(!nx) break; S.objectifs.push(nx); log(`Nouvel Objectif : ${CARD[nx].foret} / ${CARD[nx].expl}.`); } }
@@ -1848,7 +1851,7 @@ const CT_COND = {
   C01:'Récoltez 1 Coca entourée de 3 jetons ou plus', C02:'Récoltez 3 Soja renforcés', C03:'Récoltez 1 Bétail relié à au moins 3 zones vides',
   C04:'Faites 2 récoltes de bois durant le même tour', C05:'Réalisez un Projet en collaboration avec un autre Exploitant', C06:'Atteignez le niveau 6 de la Fondation',
   C07:'Occupez 3 Gisements pétroliers', C08:'Occupez 2 Gisements miniers', C09:'Retirez 3 Peuples de la Forêt durant le même tour', C10:'Ayez 3 Esprits dans votre collection',
-  C11:'Ayez 4 meeples dans les Arènes', C12:'Ayez 2 [icône loupe] dans votre collection (non automatisé)', C13:'Videz 3 zones boisées durant le même tour', C14:'Ayez 3 Personnes dans votre collection',
+  C11:'Ayez 4 meeples dans les Arènes', C12:'Ayez pris 2 Enquêtes dans la Rivière', C13:'Videz 3 zones boisées durant le même tour', C14:'Ayez 3 Personnes dans votre collection',
   C15:'Achetez 3 Atouts durant le même tour', C16:'Possédez 1 Bien de luxe', C17:'Récoltez 3 types de ressources différents durant le même tour', C18:'Réalisez un Projet seul',
   C19:'Déclenchez un Événement', C20:'Ayez 3 Animaux dans votre collection',
 };
@@ -1876,7 +1879,7 @@ function ctOk(c,id){
     case 'C09': return t.meeples>=3;
     case 'C10': return e.cards.Esprit.length>=3;
     case 'C11': return ARENAS.reduce((n,a)=>n+S.arenas[a][c],0)>=4;
-    case 'C12': return false;
+    case 'C12': return (e.enqTaken||0)>=2;
     case 'C13': return t.emptied>=3;
     case 'C14': return e.cards.Personne.length>=3;
     case 'C15': return t.atouts>=3;
@@ -3062,7 +3065,7 @@ function renderHand(){
 }
 function renderSide(){ renderHand(); renderFresques();
   $('#objs').innerHTML = S.objectifs.map(id=>{ const o=CARD[id]; return cardHTML(o.img,'',`${o.foret} (Forêt) / ${o.expl} (Exploitants)`); }).join('')
-  $('#projpanel').style.display=S.projects.length?'':'none'; $('#projs').innerHTML=(S.projects.length?`<div style="width:100%;color:var(--mut);font-size:13px">${S.projects.length}/4 emplacements · l’action Exploitant appartient à celui qui a finalisé le Projet</div>`+`<div class="projs">${S.projects.map(p=>`<div class="proj"><div class="card" data-zoom="${halfImg(p.id,p.side)}" title="${esc(p.side==='F'?'Action Protecteur : '+OBJ[p.id].actF.lbl:'Action de '+(p.by?NAME(p.by):'l’Exploitant')+' : '+OBJ[p.id].actE.lbl)}"><img src="${halfImg(p.id,p.side)}"></div><div class="pown">${p.side==='F'?`<img src="img/ico/protecteur.svg">`:(p.by?factory(p.by):(p.owners||[]).map(c=>factory(c)).join(''))}</div></div>`).join('')}</div>`:'');
+  $('#projpanel').style.display=S.projects.length?'':'none'; $('#projs').innerHTML=(S.projects.length?`<div style="width:100%;color:var(--mut);font-size:13px">l’action Exploitant appartient à celui qui a finalisé le Projet</div>`+`<div class="projs">${S.projects.map(p=>`<div class="proj"><div class="card" data-zoom="${halfImg(p.id,p.side)}" title="${esc(p.side==='F'?'Action Protecteur : '+OBJ[p.id].actF.lbl:'Action de '+(p.by?NAME(p.by):'l’Exploitant')+' : '+OBJ[p.id].actE.lbl)}"><img src="${halfImg(p.id,p.side)}"></div><div class="pown">${p.side==='F'?`<img src="img/ico/protecteur.svg">`:(p.by?factory(p.by):(p.owners||[]).map(c=>factory(c)).join(''))}</div></div>`).join('')}</div>`:'');
   + `<div class="note">Les Objectifs sont vérifiés automatiquement après chaque action.</div>`;
   const toks=S.eventToks||[];
   const slots=Array.from({length:EVENT_SLOTS},(_,k)=>toks[k]?`<img src="${TOK(toks[k]==='or'?'or_r':'petrole_r')}">`:'<span class="evs"></span>').join('');
@@ -3368,7 +3371,7 @@ const TUTO = [
    <li>Les <b>gisements</b> cachent de l’Or ${TT('or_r')} et du Pétrole ${TT('petrole_r')} sous les arbres : celui qui retire le dernier jeton Forêt les récupère.</li>
    <li>Les <b>3 Arènes</b> (politique, médiatique, judiciaire) font bouger 3 <b>Alignements</b> qui changent les règles : gains des Objectifs, zones boisées minimum, Atouts piochés et place du <b>jeton presse</b>. À gauche, c’est favorable au Protecteur ; à droite, aux Exploitants.</li>
    <li>La <b>Rivière</b> (5 cartes, coût 1 à 5) propose des cartes Forêt que les Exploitants achètent et que la Forêt active.</li>
-   <li>Le <b>jeton presse</b> ${TT('presse_r')} se place sur l’emplacement 1, 2 ou 3 de la Rivière selon l’Alignement médiatique (1 tout à droite, 3 tout à gauche). Les Exploitants ne peuvent acheter que la carte sous le jeton presse et celles à sa droite ; le Protecteur ne peut publier une Enquête que sous le jeton presse ou à sa gauche.</li>
+   <li>Le <b>jeton presse</b> ${TT('presse_r')} se place sur l’emplacement 1, 2 ou 3 de la Rivière selon l’Alignement médiatique (1 tout à droite, 3 tout à gauche). Les Exploitants ne peuvent acheter que la carte sous le jeton presse et celles à sa droite (ils peuvent aussi y prendre une Enquête face cachée, au prix de l’emplacement) ; le Protecteur ne peut publier une Enquête que sous le jeton presse ou à sa gauche.</li>
    <li>Les <b>Objectifs</b> sont des motifs à former sur la carte ; les <b>Événements</b> se révèlent quand les Exploitants dépensent leur Or et leur Pétrole.</li></ul>` },
  { t:'Déroulement d’une manche', img:[], h:`
    <ol class="phases"><li><b>Actions</b> : chacun joue à son tour, en commençant par le Premier joueur.</li>
@@ -3402,7 +3405,7 @@ const TUTO = [
    <ul><li><b>Cartes Forêt achetées</b> : glissées sous ton plateau, elles donnent des bonus. 3 Animaux donnent 1 ⭐, 2 Personnes retournent un jeton d’action sur sa face verso, et chaque Esprit réduit de 1 $ le coût de tes Atouts.</li>
    <li><b>Atouts</b> : des coups spéciaux que tu joues depuis ta main <b>à tout moment de ton tour, sans action</b>, en payant leur prix (5 Atouts max).</li>
    <li><b>Contrats</b> : des défis. Quand tu remplis la condition, le Contrat se glisse sous une action et la <b>renforce pour toujours</b>. Tous les 3 Contrats : 1 ⭐. Tu en pioches aussitôt un nouveau. Tu peux garder 5 Contrats en main.</li>
-   <li><b>Objectifs</b> : former un motif précis sur le plateau, dans n’importe quel sens. Une case « production » du motif peut aussi être occupée par un <b>camp de base</b>. Chaque participant reçoit un jeton de participation (2 jetons = 1 ⭐) et 1, 2 ou 3 $ selon l’Alignement politique. <b>Seul l’Exploitant qui finalise</b> le Projet gagne la nouvelle action, qu’il glisse à droite de son plateau (jeton d’action, Or ou Pétrole ; le Protecteur la déclenche avec 1, 2 ou 3 de force). 4 Projets au maximum en tout : au-delà, l’Objectif réalisé est défaussé, les gains sont quand même pris. Le nouvel Objectif n’est révélé qu’à la <b>fin du tour</b> du joueur, comme la Rivière.</li></ul>` },
+   <li><b>Objectifs</b> : former un motif précis sur le plateau, dans n’importe quel sens. Une case « production » du motif peut aussi être occupée par un <b>camp de base</b>. Chaque participant reçoit un jeton de participation (2 jetons = 1 ⭐) et 1, 2 ou 3 $ selon l’Alignement politique. <b>Seul l’Exploitant qui finalise</b> le Projet gagne la nouvelle action, qu’il glisse à droite de son plateau (jeton d’action, Or ou Pétrole ; le Protecteur la déclenche avec 1, 2 ou 3 de force). Le nouvel Objectif n’est révélé qu’à la <b>fin du tour</b> du joueur, comme la Rivière.</li></ul>` },
  { t:'Le tour de la Forêt', img:['img/boards/foret.webp'], h:`
    <p>La Forêt prend <b>1, 2 ou 3 jetons</b> ${TT('foret_r')} dans sa réserve <b>A</b> et les pose sur une action : c’est la <b>force X</b> de l’action.</p>
    <p>Dans cette version, la Forêt fait <b>2 actions par tour</b>. Elle peut garder des jetons pour plus tard.</p>
