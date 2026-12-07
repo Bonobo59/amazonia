@@ -889,7 +889,7 @@ const ENQUETES = ['Enquête sur la Fondation Amazonie','Enquête sur le Cartel',
   .map((name,i) => ({ id:'Enq'+String(i+1).padStart(2,'0'), name, img:`img/cards/en${String(i+1).padStart(2,'0')}.webp` }));
 const LUXE = ['Voitures de luxe','Jet privé','Penthouse','Bijoux en diamants','Domaine','Club de foot','Oeuvre d’art','Yacht','Voyage dans l’espace','Montre de luxe','Grand cru','Ile privée']
   .map((name,i) => ({ id:'L'+String(i+1).padStart(2,'0'), name, img:`img/cards/lx${String(i+1).padStart(2,'0')}.webp` }));
-const EVENEMENTS = ['Glissement de terrain','Incendie incontrôlable','Sécheresse extrême','Épidémie','Érosion des sols','Pluie torrentielle','Pluie torrentielle','Recul des habitats']
+const EVENEMENTS = ['Glissement de terrain','Incendie incontrôlable','Sécheresse extrême','Épidémie','Érosion des sols','Pluie torrentielle','Vague de chaleur','Recul des habitats']
   .map((name,i) => ({ id:'Ev'+(i+1), name, img:`img/cards/ev${String(i+1).padStart(2,'0')}.webp` }));
 const OBJECTIFS = [['Surveillance de la déforestation','Piste d’atterrissage'],['Coopérative d’agroforesterie','Abattoir'],['Résistance contre le narcotrafic','Laboratoire'],['Pépinière communautaire','Front pionnier de soja'],['Autodémarcation des territoires','Barrage hydroélectrique'],
   ['Patrouilles des Gardiens de la forêt','Scierie'],['Réseaux solaires locaux','Ligne électrique haute tension'],['Relevé des fuites de pétrole','Oléoduc'],['Siège d’un site d’extraction','Mine d’or'],['Barrage routier autochtone','Route transamazonienne'],
@@ -1175,18 +1175,19 @@ function startExplAction(act, value, extraFrom){
   if (extraFrom){ e.storage[extraFrom]--; S.turn.usedRes=true; placeOnEvent(extraFrom); log(`${CAP(NAME(c))} utilise 1 ${extraFrom==='or'?'Or':'Pétrole'} : action supplémentaire (valeur ${value}).`); }
   else { e.tokens[UI.tok].used=act; S.turn.actions++; UI.tok=null; }
   const firstKind=['betail','coca','soja'].find(k=>e.prod[k]>0)||null;
-  if (act==='deforester'){ const b=['C14','C18'].filter(x=>hasCt(c,x)).length; if(b){ value+=b; log(`Contrat : +${b} Forêt déforestée.`); } }
+  if (act==='deforester'&&hasCt(c,'C14')){ value+=1; log('Contrat Campagne de recrutement : +1 Forêt déforestée.'); }
+  if (act==='influencer'){ if(hasCt(c,'C15')){ drawAtouts(c,1); log('Contrat Soutien à l’industrie : +1 Atout.'); } if(hasCt(c,'C20')){ drawContrats(c,1); log('Contrat Régulation des espèces : +1 Contrat.'); } }
   if (act==='exploiter' && hasCt(c,'C17')){ value+=1; log('Contrat Diversification : +1 production placée.'); }
   if (e.bonusNext){ value+=e.bonusNext; log(`${CAP(NAME(c))} : +${e.bonusNext} grâce au Barrage.`); e.bonusNext=0; }
   if (S.imposed[c]&&S.imposed[c].length&&!extraFrom){ S.imposed[c].shift(); if(!S.imposed[c].length) delete S.imposed[c]; }
-  UI.flow={act,total:value,done:0,owner:c,hit:[],prodKind:firstKind,sel:null,moveFrom:null};
+  UI.flow={act,total:value,done:0,owner:c,hit:[],prodKind:firstKind,sel:null,moveFrom:null,freeChase:(act==='deforester'&&hasCt(c,'C18')?1:0)+(act==='exploiter'&&hasCt(c,'C12')?1:0)};
   log(`${CAP(NAME(c))} : ${EXPL_ACTIONS[act]} (×${value}).`, true);
   render();
 }
 function startForestAction(act, X, evId){
   snapshot(); S.turn.last={owner:'F',act,X,ev:evId||null}; statAct('F', (evId?'evenement':act)+'|'+X);
   const F=S.forest; F.A-=X; S.turn.actions++; for(let i=0;i<X;i++) ANIM.push({type:'fly',img:TOK('foret_r'),from:{sel:'#sum-F .c-A'},to:{sel:'#sum-F .c-B'},delay:i*110,size:28});
-  if (evId){ F.events=F.events.filter(x=>x!==evId); F.evUsed.push(evId); log(`Le Protecteur déclenche « ${CARD[evId].name} » (force ${X}).`, true); if (X===3) moveConscience(1,'catastrophe de force 3'); flash(CARD[evId].img); UI.effDone=finishEffect; EV_EFFECT[evId](X, finishEffect); return; }
+  if (evId){ F.events=F.events.filter(x=>x!==evId); F.evUsed.push(evId); log(`Le Protecteur déclenche « ${CARD[evId].name} » (force ${X}).`, true); flash(CARD[evId].img); UI.effDone=finishEffect; EV_EFFECT[evId](X, finishEffect); return; }
   if (act!=='reboiser') F.onAct[act]+=X;
   UI.flow={act,total:act==='mobiliser'?1:X,X,done:0,owner:'F',hit:[],sel:null};
   log(`Le Protecteur : ${FOREST_ACTIONS[act]} (force ${X}).`, true);
@@ -1212,11 +1213,12 @@ function flowTargets(){
         deforestOne(c,id);
         flowStep(); });
       add(occupied(c).filter(id=>Z(id).tunche), id=>{ Z(id).tunche=false; deforestTunche(c,id); flowStep(); });
-      add(adj.filter(id=>Z(id).meeple), id=>{ meepleOff(id); tct().meeples++; fly(TOK('foret_meeple_r'),{zone:id},{sel:'#sum-F h3'}); log(`${CAP(NAME(c))} chasse un Peuple de la Forêt.`); S.pending.unshift({type:'forestArena'}); flowStep(); });
+      add(adj.filter(id=>Z(id).meeple), id=>{ meepleOff(id); tct().meeples++; fly(TOK('foret_meeple_r'),{zone:id},{sel:'#sum-F h3'}); log(`${CAP(NAME(c))} chasse un Peuple de la Forêt${f.freeChase?' (Contrat, gratuit)':''}.`); S.pending.unshift({type:'forestArena'}); if(f.freeChase){ f.freeChase--; render(); } else flowStep(); });
       T.prompt='Cliquez une zone : retire 1 Forêt — ou le Peuple de la Forêt s’il y en a un.';
       if (adj.some(id=>isWooded(id)&&!Z(id).meeple) && wc-1<min) T.hint=`Minimum ${min} zones boisées (alignement judiciaire) : impossible de vider une zone.`;
     }
     if (f.act==='exploiter'){
+      if (f.freeChase) add(adj.filter(id=>Z(id).meeple), id=>{ meepleOff(id); tct().meeples++; f.freeChase--; fly(TOK('foret_meeple_r'),{zone:id},{sel:'#sum-F h3'}); log(`${CAP(NAME(c))} retire un Peuple adjacent (Contrat Soutien à la presse).`); S.pending.unshift({type:'forestArena'}); render(); });
       for (const k of ['betail','coca','soja']) T.buttons.push({lbl:`×${e.prod[k]}`,img:TOK(`${c}_${k}_r`),tip:PROD[k],sel:f.prodKind===k,dis:!e.prod[k],fn:()=>{f.prodKind=k;render();}});
       const exTg = hasCt(c,'C05') ? [...new Set([...adj, ...allZ().filter(id=>ZB[id].adj.some(a=>{ const p=Z(a).piece; return p&&p.owner&&p.owner!==c; }))])] : adj;
       if (f.prodKind && e.prod[f.prodKind]) add(exTg.filter(isEmpty), id=>{ const k=f.prodKind; e.prod[k]--; Z(id).piece={type:'prod',kind:k,owner:c,weak:false}; fly(TOK(`${c}_${k}_r`),{sel:`#abar [data-k="${k}"]`,alt:`#sum-${c} h3`},{zone:id,hide:true}); log(`${CAP(NAME(c))} place ${PROD[k]}.`); if(!e.prod[k]) f.prodKind=['betail','coca','soja'].find(q=>e.prod[q]>0)||null; flowStep(); });
@@ -1453,8 +1455,9 @@ const PR_EFFECT = {
       ask({title:'Planteurs',prompt:`Cliquez un Peuple à déplacer (${k+1}/2)`,zones,buttons:[{lbl:'Terminer',fn:()=>askDone(done)}]}); }; step(); },
   P24(done){ const n=Math.min(3,forestAvail()); if(!n){ log('Piroguiers : plus de Peuple disponible.'); return done(); }
     pickZones('Piroguiers','Cliquez une zone boisée pour y placer un Peuple',()=>forestAvail()>0?allZ().filter(id=>isWooded(id)&&!Z(id).meeple):[],n,id=>{ Z(id).meeple=true; },done); },
-  P25(done){ gainForest(S.river.filter(sl=>sl&&sl.k==='pr'&&CARD[sl.id].type==='Personne').length,'Ribeirinhos'); done(); },
-  P26(done){ markInfo(); const n=allZ().filter(isEmpty).length; let k=0; for(;k<n&&S.decks.enquetes.length;k++) S.forest.hand.push(S.decks.enquetes.shift()); log(`Cartographe : le Protecteur pioche ${k} Enquête(s).`); for(let i=S.forest.hand.length-3;i>0;i--) S.pending.unshift({type:'discardEnq'}); done(); },
+  P25(done){ const n=allZ().reduce((k,id)=>k+(Z(id).meeple&&isWooded(id)?(Z(id).meeple===2?2:1):0),0); log(`Ribeirinhos : ${n} Peuple(s) sur des zones boisées.`); regenerate(n); done(); },
+  P26(done){ let n=Math.min(allZ().filter(isEmpty).length, forestAvail()); log(`Cartographe : le Protecteur place ${n} Peuple(s) dans les Arènes.`);
+    const step=()=>{ if(n<=0||forestAvail()<=0) return askDone(done); ask({title:'Cartographe',prompt:`Dans quelle Arène placer un Peuple ? (encore ${n})`,buttons:ARENAS.map(a=>({lbl:ARENA_LABEL[a],fn:()=>{ S.arenas[a].F++; n--; step(); }}))}); }; step(); },
   P27(done){ if(forestAvail()<=0){ log('Guerrières : plus de Peuple disponible.'); return done(); }
     pickZones('Guerrières','Cliquez une zone boisée pour y placer un Peuple',()=>allZ().filter(id=>isWooded(id)&&!Z(id).meeple),1,id=>{ Z(id).meeple=true; const t=ZB[id].adj.filter(isProd); t.forEach(x=>weaken(x)); log(`Guerrières : ${t.length} production(s) adjacente(s) affaiblie(s).`); },done); },
   P28(done){ const river={}; S.river.forEach((sl,i)=>{ if(sl&&sl.k==='pr'&&CARD[sl.id].type==='Animal') river[i]=()=>{ S.discard.push(sl.id); S.river[i]=null; S.turn.riverChanged=true; log(`Chasseurs : ${CARD[sl.id].name} est défaussé.`); UI.ask=null; after(); }; });
@@ -1470,9 +1473,10 @@ const PR_EFFECT = {
     ask({title:'Yurupari',prompt:'Quel effet appliquer ? (l’autre carte est défaussée)',buttons:got.map(id=>({lbl:CARD[id].name,fn:()=>{ UI.ask=null; got.forEach(x=>S.discard.push(x)); flash(CARD[id].img); runProtector(id,done); }}))}); },
   P32(done){ let n=0; const once=()=>{ if(n>=2) return askDone(done); const zones={}; allZ().forEach(id=>zones[id]=()=>{ const tz={}; ZB[id].adj.forEach(t=>tz[t]=()=>{ const a=Z(id), b=Z(t); S.zones[id]=b; S.zones[t]=a; n++; log(`Motelo Mama : deux zones échangent leur contenu (${n}/2).`); once(); }); ask({title:'Motelo Mama',prompt:'Cliquez la zone adjacente à échanger.',zones:tz}); });
       ask({title:'Motelo Mama',prompt:`Permutation ${n+1}/2 : cliquez la première zone.`,zones,buttons:[{lbl:'Terminer',fn:()=>askDone(done)}]}); }; once(); },
-  P33(done){ chooseExpl('Urcututo','Consulter les Contrats de quel Exploitant ?',c=>{ if(!c) return done(); const e=S.expl[c];
-    popup({cls:'pobj',dur:4200,html:`<div class="ptitle">Contrats de ${esc(CAP(NAME(c)))}</div><div style="display:flex;gap:8px;justify-content:center;margin-top:8px">${e.contrats.map(id=>`<img src="${CARD[id].img}" style="width:150px;border-radius:8px">`).join('')||'<i>Aucun Contrat en main.</i>'}</div>`});
-    log(`Urcututo : le Protecteur consulte les Contrats de ${NAME(c)}.`); done(); }); },
+  P33(done){ const top=S.decks.protecteurs.splice(0,5); markInfo(); if(!top.length){ log('Urcututo : paquet Forêt vide.'); return done(); }
+    log(`Urcututo : le Protecteur consulte ${top.length} carte(s) du paquet Forêt.`);
+    const toFresque=()=>ask({title:'Urcututo',prompt:'Quelle carte ajouter à la Fresque ?',buttons:top.map(id=>({lbl:`${CARD[id].name} (${CARD[id].type})`,fn:()=>{ UI.ask=null; top.splice(top.indexOf(id),1); placeInFresque(id,()=>{ S.decks.protecteurs.unshift(...top); askDone(done); }); }})).concat([{lbl:'Aucune',fn:()=>{ S.decks.protecteurs.unshift(...top); askDone(done); }}])});
+    ask({title:'Urcututo',prompt:'Quelle carte placer sous la pioche ?',buttons:top.map(id=>({lbl:`${CARD[id].name} (${CARD[id].type})`,fn:()=>{ top.splice(top.indexOf(id),1); S.decks.protecteurs.push(id); toFresque(); }}))}); },
   P34(done){ markInfo(); const id=S.decks.evenements.shift(); if(id){ S.forest.events.push(id); S.flags.evRevealed=true; log(`Boitatá révèle l’Événement ${CARD[id].name}.`, true); } done(); },
   P35(done){ const ids=allZ().filter(isDense); if(!ids.length){ log('Mapinguari : aucune zone dense.'); return done(); }
     pickZones('Mapinguari','Cliquez la zone dense visée',()=>ids,1,id=>{ const t=ZB[id].adj.filter(isProd); t.forEach(x=>weaken(x)); log(`Mapinguari : ${t.length} production(s) affaiblie(s).`); },done); },
@@ -1637,7 +1641,9 @@ const OBJ = {
   Obj09:{ F:()=>fAr('Obj09') && !!matchPattern([[0,0,pM],[0,1,onMine(pP)],[-1,2,pM],[1,1,pM]]),
           E:()=>matchPattern([[0,0,pP],[0,1,onMine(pP)],[-1,2,pP],[1,1,pP]]),
           actF:{lbl:'Détruire 1 production sur un gisement minier',run(done){ pickZones('Siège','Cliquez la production à détruire',()=>prodZones().filter(id=>ZB[id].kind==='mine'),1,destroyProd,done); }},
-          actE:{lbl:'1 gisement minier occupé → 1 Or',run(c,done){ if (occupies(c,'mine')>=1){ S.expl[c].storage.or++; log(`${CAP(NAME(c))} prend 1 Or (Mine d’or).`, true); } else log('Mine d’or : aucun gisement minier occupé.'); done(); }} },
+          actE:{lbl:'1 production sur un gisement minier vide + 2 $',run(c,done){ const e=S.expl[c]; const zz=()=>allZ().filter(id=>ZB[id].kind==='mine'&&isEmpty(id));
+            if(!zz().length||!['betail','coca','soja'].some(q=>e.prod[q])){ log('Mine d’or : aucun gisement vide (ou plus de production).'); return done(); }
+            ask({title:'Mine d’or',prompt:'Quelle production ?',buttons:['betail','coca','soja'].map(q=>({lbl:PROD[q],dis:!e.prod[q],fn:()=>{ UI.ask=null; pickZones('Mine d’or','Cliquez un gisement vide',zz,1,id=>{ e.prod[q]--; Z(id).piece={type:'prod',kind:q,owner:c,weak:false}; e.money+=2; statM(c,'+Projets',2); log(`${CAP(NAME(c))} place une production sur un gisement et gagne 2 $ (Mine d’or).`, true); },done); }}))}); }} },
   Obj10:{ F:()=>fAr('Obj10') && !!matchPattern([[0,0,pM],[-1,1,pM],[0,1,pP],[-1,2,pM],[1,1,pP]]),
           E:()=>matchPattern([[0,0,pP],[1,0,pP],[1,1,pP],[2,1,pP]]),
           actF:{lbl:'Affaiblir 2 fois une production entourée d’au moins 2 Peuples',run(done){ pickZones('Barrage routier','Cliquez la production',()=>prodZones().filter(id=>ZB[id].adj.filter(a=>Z(a).meeple).length>=2),1,id=>{ weaken(id); weaken(id); },done); }},
@@ -1668,7 +1674,9 @@ const OBJ = {
   Obj15:{ F:()=>fAr('Obj15') && !prodZones().some(id=>ZB[id].kind==='oil'),
           E:()=>matchPattern([[0,0,onOil(pP)],[-1,1,pP],[0,1,pP],[-1,2,onOil(pP)]]),
           actF:{lbl:'1 Peuple sur un gisement pétrolier boisé',run:placePeuple('Référendum',()=>allZ().filter(id=>ZB[id].kind==='oil'&&isWooded(id)))},
-          actE:{lbl:'2 gisements pétroliers occupés → 1 Pétrole',run(c,done){ if (occupies(c,'oil')>=2){ S.expl[c].storage.petrole++; log(`${CAP(NAME(c))} prend 1 Pétrole (Forages pétroliers).`, true); } else log('Forages pétroliers : moins de 2 gisements pétroliers occupés.'); done(); }} },
+          actE:{lbl:'1 production sur un gisement pétrolier vide + 2 $',run(c,done){ const e=S.expl[c]; const zz=()=>allZ().filter(id=>ZB[id].kind==='oil'&&isEmpty(id));
+            if(!zz().length||!['betail','coca','soja'].some(q=>e.prod[q])){ log('Forages pétroliers : aucun gisement vide (ou plus de production).'); return done(); }
+            ask({title:'Forages pétroliers',prompt:'Quelle production ?',buttons:['betail','coca','soja'].map(q=>({lbl:PROD[q],dis:!e.prod[q],fn:()=>{ UI.ask=null; pickZones('Forages pétroliers','Cliquez un gisement vide',zz,1,id=>{ e.prod[q]--; Z(id).piece={type:'prod',kind:q,owner:c,weak:false}; e.money+=2; statM(c,'+Projets',2); log(`${CAP(NAME(c))} place une production sur un gisement et gagne 2 $ (Forages pétroliers).`, true); },done); }}))}); }} },
 };
 
 function checkObjectives(){
@@ -1690,7 +1698,7 @@ function realize(id, side, owners){
   else { log(`★ Les Exploitants réalisent « ${card.expl} ».`, true); S.flags.projetE=true;
     const ks=Object.keys(owners); ks.forEach(c=>{ if(ks.length>=2) S.expl[c].projCollab=true; else S.expl[c].projSolo=true; });
     for (const c in owners){ const e=S.expl[c]; e.money+=perTok; statM(c,'+Objectifs réalisés',perTok); e.projCount=(e.projCount||0)+1; if(e.participation) e.participation--; log(`${CAP(NAME(c))} gagne ${perTok} $ (participation à l’Objectif).`); if (e.projCount%2===0) gainVP(c,1,'paire de Projets'); } }
-  if (S.projects.length<4) S.projects.push({id,side,owners:side==='E'?Object.keys(owners):[]}); else log('Les 4 emplacements de Projet sont pleins : la carte est défaussée.');
+  if (S.projects.length<4) S.projects.push({id,side,owners:side==='E'?Object.keys(owners):[],by:side==='E'?cur():'F'}); else log('Les 4 emplacements de Projet sont pleins : la carte est défaussée.');
   markInfo(); // l’Objectif réalisé n’est remplacé qu’à la fin du tour du joueur (comme la Rivière)
 }
 function refillObjectifs(){ while (S.objectifs.length<2){ const nx=S.decks.objectifs.shift(); if(!nx) break; S.objectifs.push(nx); log(`Nouvel Objectif : ${CARD[nx].foret} / ${CARD[nx].expl}.`); } }
@@ -1700,7 +1708,7 @@ function refillObjectifs(){ while (S.objectifs.length<2){ const nx=S.decks.objec
    ========================================================= */
 const ATOUTS = [
   ['Bulldozer',3],['Influenceur',4],['Chargeur de bois',2],['Silo',4],['Drone semeur',3],['Camion à bétail',2],['Hélicoptère',3],['Clôture électrifiée',2],
-  ['Hormones de croissance',3],['Graines brevetées',3],['Cuve de macération',3],['Engrais fertilisant',3],['Évangéliste',3],['Braconniers',3],['Mercenaires',3],['Vétérinaire',2],
+  ['Hormones de croissance',3],['Graines brevetées',3],['Cuve de macération',3],['Engrais fertilisant',3],['Missionnaire',3],['Braconniers',3],['Mercenaires',3],['Vétérinaire',2],
   ['Banquier',2],['Narcotrafiquant',3],['Incendiaire',3],['Avion d’épandage',3],['Gestionnaire de fortune',2],['Orpailleur',2],['Prospecteur',2],['Gouverneur',4],
   ['Titre de propriété',3],['Lobbyiste',3],['Moissonneuse batteuse',2],['Pelleteuse',4],['Tour de forage',3],['Téléphone satellite',2],
 ].map(([name,cost],i)=>({ id:'E'+String(i+1).padStart(2,'0'), name, cost, img:`img/cards/at${String(i+1).padStart(2,'0')}.webp` }));
@@ -1771,7 +1779,7 @@ const AT_EFFECT = {
   E12(c,done){ pickZones('Engrais fertilisant','Cliquez une zone vide adjacente pour y placer un Soja',()=>S.expl[c].prod.soja?explAdj(c).filter(isEmpty):[],3,id=>{ placeProd(c,'soja',id); },done); },
   E13(c,done){ let k=0; const step=()=>{ if(k>=2) return askDone(done); const river={};
       S.river.forEach((sl,i)=>{ if(sl&&sl.k==='pr'&&!sl.hidden&&CARD[sl.id].type==='Personne') river[i]=()=>{ gainRiverCard(c,i); k++; step(); }; });
-      ask({title:'Évangéliste',prompt:`Cliquez une Personne de la Rivière (${k+1}/2)`,river,buttons:[{lbl:'Terminer',fn:()=>askDone(done)}]}); }; step(); },
+      ask({title:'Missionnaire',prompt:`Cliquez une Personne de la Rivière (${k+1}/2)`,river,buttons:[{lbl:'Terminer',fn:()=>askDone(done)}]}); }; step(); },
   E14(c,done){ markInfo(); const e=S.expl[c]; let kept=[];
     for(let i=0;i<4;i++){ const id=S.decks.protecteurs.shift(); if(!id) break; if(CARD[id].type==='Animal'){ e.cards.Animal.push(id); kept.push(CARD[id].name); } else S.discard.push(id); }
     log(`Braconniers : ${kept.length?'garde '+kept.join(', '):'aucun Animal pioché'}.`); done(); },
@@ -1830,7 +1838,7 @@ function playAtout(c, id, done){
 const CONTRATS = [
   ['Livraison de coca','recolter'],['Export de soja','recolter'],['Livraison de viande','recolter'],['Acheminement de bois','recolter'],['Projet en partenariat','exploiter'],
   ['Appel aux dons','influencer'],['Recherche de pétrole','recolter'],['Prospection minière','recolter'],['Sécurisation de la forêt','acheter'],['Sauvegarde du patrimoine','acheter'],
-  ['Conseils stratégiques','influencer'],['Sauvegarde du patrimoine','acheter'],['Aménagement du territoire','deforester'],['Aménagement du territoire','deforester'],['Aménagement du territoire','influencer'],
+  ['Conseils stratégiques','influencer'],['Soutien à la presse','exploiter'],['Aménagement du territoire','deforester'],['Campagne de recrutement','deforester'],['Soutien à l’industrie','influencer'],
   ['Promotion des marques','influencer'],['Diversification','exploiter'],['Projet confidentiel','deforester'],['Extraction valorisée','acheter'],['Régulation des espèces','influencer'],
 ].map(([name,act],i)=>({ id:'C'+String(i+1).padStart(2,'0'), name, act, img:`img/cards/ct${String(i+1).padStart(2,'0')}.webp` }));
 CONTRATS.forEach(c=>CARD[c.id]=c);
@@ -2165,7 +2173,7 @@ function topCands(seat){
     if (S.turn.actions<2) for (const v of vals){ const i=free.find(([t])=>t.v===v)[1];
       for (const k of Object.keys(EXPL_ACTIONS)){ if (S.block===k || (imp&&imp[0]!==k)) continue;
         L.push({lbl:`${EXPL_ACTIONS[k]} (${v})`, run:()=>{ UI.tok=i; startExplAction(k,v); }}); }
-      if (!imp) S.projects.filter(p=>p.side==='E').forEach(p=>L.push({lbl:'Projet', run:()=>{ UI.tok=i; doPact(p.id); }}));
+      if (!imp) S.projects.filter(p=>p.side==='E'&&(p.by||seat)===seat).forEach(p=>L.push({lbl:'Projet', run:()=>{ UI.tok=i; doPact(p.id); }}));
     }
     e.atouts.forEach(id=>{ if (e.money>=atCost(seat,id)) L.push({lbl:`Atout « ${CARD[id].name} » (sans action)`, run:()=>playAtout(seat,id,()=>finishEffect())}); });
     if (!S.turn.usedRes) for (const kind of ['petrole','or']) if (e.storage[kind]){
@@ -3028,7 +3036,7 @@ function renderBar(){
   h=`<div class="row">${who(seat,`Actions ${S.turn.actions}/2${notes?' · '+notes:''}`)}
     <div class="tokcol">${stack}${sale}</div>
     ${Object.entries(EXPL_ACTIONS).map(([k,l])=>{ const bad=()=>!canAct||S.block===k||(imp&&imp[0]!==k); return acol(abtn(seat+'_'+k,l,`data-k="${k}" tabindex="-1"`,false), [...eSlots(seat,`data-a="eact" data-k="${k}"`,bad),...rSlots(k)]); }).join('')}
-    ${S.projects.filter(p=>p.side==='E').map(p=>acol(pbtn(p.id,seat,`data-id="${p.id}" tabindex="-1"`,false), [...eSlots(seat,`data-a="pact" data-id="${p.id}"`,()=>!canAct||!!imp), ...rkinds.map(r=>({attrs:`data-a="xslot" data-pid="${p.id}" data-r="${r}"`, dis:!canRes||!!imp, tip:`Projet avec 1 ${r==='or'?'Or':'Pétrole'} (action supplémentaire)`, html:`<img src="${TOK(r==='or'?'or_r':'petrole_r')}">`}))])).join('')}
+    ${S.projects.filter(p=>p.side==='E'&&(p.by||seat)===seat).map(p=>acol(pbtn(p.id,seat,`data-id="${p.id}" tabindex="-1"`,false), [...eSlots(seat,`data-a="pact" data-id="${p.id}"`,()=>!canAct||!!imp), ...rkinds.map(r=>({attrs:`data-a="xslot" data-pid="${p.id}" data-r="${r}"`, dis:!canRes||!!imp, tip:`Projet avec 1 ${r==='or'?'Or':'Pétrole'} (action supplémentaire)`, html:`<img src="${TOK(r==='or'?'or_r':'petrole_r')}">`}))])).join('')}
     ${endAsk?`<span class="prompt">Actions terminées : joue un Atout depuis ta main ou termine ton tour.</span>`:''}
     <span class="spacer"></span>${backBtn()}${canEnd?btn('Fin du tour','data-a="endturn"','pri'):''}</div>`;
   b.innerHTML=h;
@@ -3054,7 +3062,7 @@ function renderHand(){
 }
 function renderSide(){ renderHand(); renderFresques();
   $('#objs').innerHTML = S.objectifs.map(id=>{ const o=CARD[id]; return cardHTML(o.img,'',`${o.foret} (Forêt) / ${o.expl} (Exploitants)`); }).join('')
-  $('#projpanel').style.display=S.projects.length?'':'none'; $('#projs').innerHTML=(S.projects.length?`<div style="width:100%;color:var(--mut);font-size:13px">${S.projects.length}/4 emplacements · actions utilisables par tout le camp qui les a réalisées</div>`+`<div class="projs">${S.projects.map(p=>`<div class="proj"><div class="card" data-zoom="${halfImg(p.id,p.side)}" title="${esc(p.side==='F'?'Action Protecteur : '+OBJ[p.id].actF.lbl:'Action Exploitants : '+OBJ[p.id].actE.lbl)}"><img src="${halfImg(p.id,p.side)}"></div><div class="pown">${p.side==='F'?`<img src="img/ico/protecteur.svg">`:(p.owners||[]).map(c=>factory(c)).join('')}</div></div>`).join('')}</div>`:'');
+  $('#projpanel').style.display=S.projects.length?'':'none'; $('#projs').innerHTML=(S.projects.length?`<div style="width:100%;color:var(--mut);font-size:13px">${S.projects.length}/4 emplacements · l’action Exploitant appartient à celui qui a finalisé le Projet</div>`+`<div class="projs">${S.projects.map(p=>`<div class="proj"><div class="card" data-zoom="${halfImg(p.id,p.side)}" title="${esc(p.side==='F'?'Action Protecteur : '+OBJ[p.id].actF.lbl:'Action de '+(p.by?NAME(p.by):'l’Exploitant')+' : '+OBJ[p.id].actE.lbl)}"><img src="${halfImg(p.id,p.side)}"></div><div class="pown">${p.side==='F'?`<img src="img/ico/protecteur.svg">`:(p.by?factory(p.by):(p.owners||[]).map(c=>factory(c)).join(''))}</div></div>`).join('')}</div>`:'');
   + `<div class="note">Les Objectifs sont vérifiés automatiquement après chaque action.</div>`;
   const toks=S.eventToks||[];
   const slots=Array.from({length:EVENT_SLOTS},(_,k)=>toks[k]?`<img src="${TOK(toks[k]==='or'?'or_r':'petrole_r')}">`:'<span class="evs"></span>').join('');
@@ -3394,7 +3402,7 @@ const TUTO = [
    <ul><li><b>Cartes Forêt achetées</b> : glissées sous ton plateau, elles donnent des bonus. 3 Animaux donnent 1 ⭐, 2 Personnes retournent un jeton d’action sur sa face verso, et chaque Esprit réduit de 1 $ le coût de tes Atouts.</li>
    <li><b>Atouts</b> : des coups spéciaux que tu joues depuis ta main <b>à tout moment de ton tour, sans action</b>, en payant leur prix (5 Atouts max).</li>
    <li><b>Contrats</b> : des défis. Quand tu remplis la condition, le Contrat se glisse sous une action et la <b>renforce pour toujours</b>. Tous les 3 Contrats : 1 ⭐. Tu en pioches aussitôt un nouveau. Tu peux garder 5 Contrats en main.</li>
-   <li><b>Objectifs</b> : former un motif précis sur le plateau, dans n’importe quel sens. Une case « production » du motif peut aussi être occupée par un <b>camp de base</b>. Chaque participant prend ses gains, puis la carte va sur un emplacement Projet : cette nouvelle action est activable par <b>tous</b> les Exploitants (avec un jeton d’action, un Or ou un Pétrole ; le Protecteur avec 1, 2 ou 3 de force). 4 Projets au maximum en tout : au-delà, l’Objectif réalisé est défaussé, les gains sont quand même pris. Le nouvel Objectif n’est révélé qu’à la <b>fin du tour</b> du joueur, comme la Rivière.</li></ul>` },
+   <li><b>Objectifs</b> : former un motif précis sur le plateau, dans n’importe quel sens. Une case « production » du motif peut aussi être occupée par un <b>camp de base</b>. Chaque participant reçoit un jeton de participation (2 jetons = 1 ⭐) et 1, 2 ou 3 $ selon l’Alignement politique. <b>Seul l’Exploitant qui finalise</b> le Projet gagne la nouvelle action, qu’il glisse à droite de son plateau (jeton d’action, Or ou Pétrole ; le Protecteur la déclenche avec 1, 2 ou 3 de force). 4 Projets au maximum en tout : au-delà, l’Objectif réalisé est défaussé, les gains sont quand même pris. Le nouvel Objectif n’est révélé qu’à la <b>fin du tour</b> du joueur, comme la Rivière.</li></ul>` },
  { t:'Le tour de la Forêt', img:['img/boards/foret.webp'], h:`
    <p>La Forêt prend <b>1, 2 ou 3 jetons</b> ${TT('foret_r')} dans sa réserve <b>A</b> et les pose sur une action : c’est la <b>force X</b> de l’action.</p>
    <p>Dans cette version, la Forêt fait <b>2 actions par tour</b>. Elle peut garder des jetons pour plus tard.</p>
@@ -3411,7 +3419,7 @@ const TUTO = [
  { t:'Fresques, Enquêtes, Événements', img:['img/cards/fr01.webp','img/cards/en01.webp','img/cards/ev01.webp'], h:`
    <ul><li><b>Fresques</b> : chaque carte activée par Mobiliser remplit un motif (Animal, Personne, Esprit). Au 3ᵉ, la Fresque est créée : 3 jetons régénérés, et 2 Fresques = 1 Conscience.</li>
    <li><b>Enquêtes</b> : la Forêt les place dans la Rivière (et en repioche aussitôt pour revenir à 3 en main), puis les <b>publie</b> si ce qu’elles dénoncent est vrai sur le plateau (ex. : 2 gisements miniers occupés). Elle applique la conséquence. 2 Enquêtes = 1 Conscience.</li>
-   <li><b>Événements</b> : révélés par l’Or et le Pétrole des Exploitants, ce sont de puissantes actions à usage unique pour la Forêt (Incendie, Sécheresse…). À force 3 : +1 Conscience.</li>
+   <li><b>Événements</b> : révélés par l’Or et le Pétrole des Exploitants, ce sont de puissantes actions à usage unique pour la Forêt (Incendie, Sécheresse…).</li>
    <li><b>Objectifs</b> : la Forêt peut aussi les réaliser (face verte). La Conscience avance de 1 à 3 cases selon l’Alignement politique.</li></ul>` },
  { t:'Jouer sur cet écran', img:[], h:`
    <ul><li>Choisis une action dans la <b>barre du bas</b>, puis clique sur les <b>zones surlignées en rouge</b>.</li>
