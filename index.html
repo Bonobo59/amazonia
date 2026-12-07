@@ -1101,10 +1101,19 @@ function alignBonusF(a){
   if(FAST) statC(`Bonus ${ARENA_LABEL[a]} (+1 Conscience)`);
   moveConscience(1, `bonus d’Alignement ${ARENA_LABEL[a]}`);
 }
-function alignBonusE(a,c){ const e=S.expl[c];
-  if (a==='politique'){ e.money+=2; statM(c,'+Bonus politique (Alignement au maximum)',2); log(`${CAP(NAME(c))} : Alignement politique tout à droite → +2 $.`, true); }
-  if (a==='judiciaire'){ drawAtouts(c,1); if(FAST) statC('Bonus judiciaire (1 Atout)'); log(`${CAP(NAME(c))} : Alignement judiciaire tout à droite → pioche 1 Atout.`, true); }
-  if (a==='media'){ if (e.atouts.length) S.pending.push({type:'alignMedia',c,sel:[]}); log(`${CAP(NAME(c))} : Alignement médiatique tout à droite → peut défausser X Atouts pour en piocher X.`, true); }
+function alignBonusE(a,c,n){ const e=S.expl[c]; n=n||1; // n = meeples posés par le joueur dans l'Arène
+  if (a==='politique'){ e.money+=n; statM(c,'+Bonus politique (Alignement au maximum)',n); if(FAST) statC('Bonus politique (1 $/meeple)'); log(`${CAP(NAME(c))} : Alignement politique tout à droite → +${n} $ (${n} meeple${n>1?'s':''}).`, true); }
+  if (a==='judiciaire'){ const cards=[]; for(let i=0;i<n;i++){ const id=S.decks.protecteurs.shift(); if(id) cards.push(id); } markInfo(); if(FAST) statC('Bonus judiciaire (carte Protecteur)');
+    if (cards.length) S.pending.push({type:'alignJudE',c,cards}); log(`${CAP(NAME(c))} : Alignement judiciaire tout à droite → pioche ${cards.length} carte${cards.length>1?'s':''} Protecteur et en garde 1.`, true); }
+  if (a==='media'){ if(FAST) statC('Bonus médiatique (Fondation)'); log(`${CAP(NAME(c))} : Alignement médiatique tout à droite → avance de ${n} sur la Fondation Amazonie.`, true); donAdvance(c,n); }
+}
+function donAdvance(c,n){ const e=S.expl[c], from=e.donation; e.donation=Math.min(9,e.donation+n); stepTrack('don',c,from,e.donation);
+  for (const s of [3,6,9]) if (from<s&&e.donation>=s&&e.meeplesDon.includes(s)){ e.meeplesDon=e.meeplesDon.filter(x=>x!==s); e.meeplesHand++; log(`${CAP(NAME(c))} récupère un meeple (palier ${s}).`); regenerate(3); }
+}
+function gainCardFree(c,id){ const e=S.expl[c], card=CARD[id];
+  e.cards[card.type].push(id); S.flags.bought[card.type]=true; log(`${CAP(NAME(c))} ajoute ${card.name} (${card.type}) à son plateau.`, true);
+  if (card.type==='Animal'&&e.cards.Animal.length%3===0) gainVP(c,1,'3 Animaux');
+  if (card.type==='Personne'&&e.cards.Personne.length%2===0) upgradeToken(c);
 }
 function GS(seat,cat,key,n){ if(SIM||!S||!seat) return; const g=S.gs||(S.gs={}); const o=g[seat]||(g[seat]={}); const c=o[cat]||(o[cat]={}); c[key]=(c[key]||0)+(n===undefined?1:n); }
 function statC(k){ const st=S.st||(S.st={vp:{},cons:{}}); st.bonus=st.bonus||{}; st.bonus[k]=(st.bonus[k]||0)+1; }
@@ -1130,6 +1139,10 @@ function alignTargets(){
     kinds.forEach(k=>T.buttons.push({lbl:PROD[k],img:TOK(`${c}_${k}_r`),tip:PROD[k],sel:pd.kind===k,fn:()=>{ S.pending[0].kind=k; render(); }}));
     explAdj(c).filter(isEmpty).forEach(id=>T.zones[id]=()=>{ snapshot(); placeProd(c,S.pending[0].kind,id); log(`Bonus judiciaire : ${NAME(c)} pose ${PROD[S.pending[0].kind]}.`); checkObjectives(); next(); });
     T.prompt='Bonus judiciaire : choisissez une production, puis cliquez une zone vide adjacente.'; T.buttons.push({lbl:'Passer',fn:next});
+  }
+  if (pd.type==='alignJudE'){ const c=pd.c;
+    pd.cards.forEach(id=>T.buttons.push({lbl:`Garder « ${CARD[id].name} » (${CARD[id].type})`,img:CARD[id].img,tip:CARD[id].name,fn:()=>{ snapshot(); const p=S.pending[0]; p.cards.filter(x=>x!==id).forEach(x=>S.discard.push(x)); gainCardFree(c,id); next(); }}));
+    T.prompt=`Bonus judiciaire : ${CAP(NAME(c))} garde 1 carte Protecteur (ajoutée à son plateau comme achetée) ; les autres sont défaussées.`;
   }
   if (pd.type==='alignMedia'){ const c=pd.c, e=S.expl[c], sel=pd.sel||[];
     e.atouts.forEach(id=>T.buttons.push({lbl:(sel.includes(id)?'✓ ':'')+CARD[id].name,sel:sel.includes(id),fn:()=>{ const p=S.pending[0]; p.sel=p.sel.includes(id)?p.sel.filter(x=>x!==id):[...p.sel,id]; render(); }}));
@@ -1314,7 +1327,7 @@ function endRound(){
     const f=S.arenas[a].F, x=EXPL.reduce((n,c)=>n+S.arenas[a][c],0);
     if (f>x){ if (S.align[a]<2){ S.align[a]++; log(`Arène ${ARENA_LABEL[a]} : le Protecteur l’emporte (${f}–${x}), l’alignement va vers la gauche.`); } else alignBonusF(a); }
     else if (x>f){ if (S.align[a]>0){ S.align[a]--; log(`Arène ${ARENA_LABEL[a]} : les Exploitants l’emportent (${x}–${f}), l’alignement va vers la droite.`); }
-      else EXPL.filter(c=>S.arenas[a][c]).forEach(c=>alignBonusE(a,c)); }
+      else EXPL.filter(c=>S.arenas[a][c]).forEach(c=>alignBonusE(a,c,S.arenas[a][c])); }
     else log(`Arène ${ARENA_LABEL[a]} : égalité (${f}–${x}).`);
     for (const c of EXPL){ S.expl[c].meeplesHand+=S.arenas[a][c]; } S.arenas[a]=Object.fromEntries(S.seats.map(x=>[x,0]));
   }
@@ -2217,7 +2230,8 @@ function aiPending(pd){
     if (pd.type==='alignProd') for (const k of ['soja','betail','coca']) if (S.expl[pd.c].prod[k]) for (const id of Object.keys(T.zones)) opts.push(()=>{ S.pending[0].kind=k; alignTargets().zones[id](); });
     if (pd.type==='alignMedia'){ const e=S.expl[pd.c], L=e.atouts.slice().sort((a,b)=>CARD[a].cost-CARD[b].cost); for (let x=1;x<=L.length;x++) opts.push(()=>{ S.pending[0].sel=L.slice(0,x); const b=alignTargets().buttons.find(o=>/^Défausser \d/.test(o.lbl)); b.fn(); }); }
     if (pd.type==='alignEnqF') T.buttons.filter(b=>b.fn&&/^Remplacer/.test(b.lbl)).forEach(b=>opts.push(()=>{ alignTargets().buttons.find(o=>o.lbl===b.lbl).fn(); }));
-    opts.push(()=>{ if (pd.type==='alignEnqF') return alignTargets().buttons.find(b=>b.lbl==='Passer').fn(); S.pending.shift(); resolvePending(); });
+    if (pd.type==='alignJudE') T.buttons.filter(b=>b.fn&&/^Garder/.test(b.lbl)).forEach(b=>opts.push(()=>{ alignTargets().buttons.find(o=>o.lbl===b.lbl).fn(); }));
+    if (pd.type!=='alignJudE') opts.push(()=>{ if (pd.type==='alignEnqF') return alignTargets().buttons.find(b=>b.lbl==='Passer').fn(); S.pending.shift(); resolvePending(); });
     const me=pdOwner(pd); AISEAT=me; let best=opts[opts.length-1], bs=-1e18; const snap=JSON.stringify(S);
     for (const o of opts){ const v=simRun(()=>{ o(); },false,snap); if (v>bs){ bs=v; best=o; } }
     best(); return; }
@@ -3377,9 +3391,9 @@ const TUTO = [
    <ol class="phases"><li><b>Actions</b> : chacun joue à son tour, en commençant par le Premier joueur.</li>
    <li><b>Récupération</b> : la Forêt régénère ses jetons, les Exploitants reprennent leurs jetons d’action.</li>
    <li><b>Rapport de force</b> : dans chaque Arène, le camp majoritaire déplace l’Alignement d’un cran : vers la <b>gauche</b> si c’est le Protecteur, vers la <b>droite</b> si ce sont les Exploitants. S’il est déjà au bout de la piste, ce camp reçoit un <b>bonus</b> :
-     <ul><li><b>Politique</b> : tout à gauche, +1 Conscience ; tout à droite, chaque Exploitant présent gagne 2 $.</li>
-     <li><b>Judiciaire</b> : tout à gauche, le Protecteur régénère 3 jetons (après la régénération de fin de manche) ; tout à droite, chaque Exploitant présent pioche 1 Atout.</li>
-     <li><b>Médiatique</b> : tout à gauche, le Protecteur peut défausser la dernière carte de la Rivière et la remplacer par une de ses Enquêtes (même s’il y en a déjà une ou plus dans la Rivière), avant le décalage de la Rivière ; tout à droite, chaque Exploitant présent peut défausser X Atouts pour en piocher X.</li></ul></li>
+     <ul><li><b>Politique</b> : tout à gauche, +1 Conscience ; tout à droite, chaque Exploitant ayant au moins 1 meeple dans l’Arène gagne 1 $ par meeple posé.</li>
+     <li><b>Judiciaire</b> : tout à gauche, le Protecteur régénère 3 jetons (après la régénération de fin de manche) ; tout à droite, chaque Exploitant ayant au moins 1 meeple dans l’Arène pioche 1 carte Protecteur par meeple posé, en garde 1 qu’il ajoute à son plateau comme s’il l’avait achetée, et défausse les autres.</li>
+     <li><b>Médiatique</b> : tout à gauche, le Protecteur peut défausser la dernière carte de la Rivière et la remplacer par une de ses Enquêtes (même s’il y en a déjà une ou plus dans la Rivière), avant le décalage de la Rivière ; tout à droite, chaque Exploitant ayant au moins 1 meeple dans l’Arène avance de 1 case par meeple posé sur la piste Fondation Amazonie.</li></ul></li>
    <li><b>Victoire ?</b> Un Exploitant à 4 ⭐ ou plus gagne.</li>
    <li><b>Conscience</b> : le pion avance d’une case.</li>
    <li><b>Pioche</b> : chaque Exploitant pioche 1, 2 ou 3 Atouts selon l’Alignement médiatique (plus de Contrats).</li>
