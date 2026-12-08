@@ -1279,16 +1279,25 @@ function flowTargets(){
     const F=S.forest;
     if (f.act==='reboiser'){ add(allZ().filter(id=>{const z=Z(id);return !z.piece&&z.forest<3;}), id=>{ Z(id).forest++; log('Le Protecteur reboise une zone.'); fly(TOK('foret_r'),{sel:'#sum-F .c-A'},{zone:id}); flowStep(); }); T.prompt='Cliquez une zone vide ou boisée (max 3 Forêt) pour reboiser.'; }
     if (f.act==='proteger'){
+      const full=forestAvail()<=0; // tous les Peuples sont posés : déplacements zone boisée ↔ Arène possibles
       if (!f.sel){
-        if (forestAvail()>0) add(allZ().filter(id=>isDense(id)&&!Z(id).meeple), id=>{ Z(id).meeple=true; log('Le Protecteur place un Peuple sur une zone dense.'); flowStep(); });
+        if (!full) add(allZ().filter(id=>isDense(id)&&!Z(id).meeple), id=>{ Z(id).meeple=true; log('Le Protecteur place un Peuple sur une zone dense.'); flowStep(); });
         add(allZ().filter(id=>Z(id).meeple), id=>{ f.sel=id; render(); });
-        T.prompt='Cliquez une zone dense pour y placer un Peuple, ou un Peuple pour le déplacer.';
+        if (full) ARENAS.filter(a=>S.arenas[a].F>0).forEach(a=>T.arenas[a+'|F']=()=>{ f.sel='ar:'+a; render(); });
+        T.prompt=full?'Tous vos Peuples sont posés : cliquez un Peuple sur une zone (à déplacer vers une zone boisée adjacente ou une Arène) ou un Peuple dans une Arène (à déplacer vers une zone dense).'
+                     :'Cliquez une zone dense pour y placer un Peuple, ou un Peuple pour le déplacer.';
+      } else if (String(f.sel).startsWith('ar:')){
+        const a=f.sel.slice(3);
+        add(allZ().filter(id=>isDense(id)&&!Z(id).meeple), id=>{ S.arenas[a].F--; Z(id).meeple=true; log(`Le Protecteur déplace un Peuple de l’Arène ${ARENA_LABEL[a]} vers une zone dense.`); flowStep(); });
+        T.buttons.push({lbl:'Annuler la sélection',fn:()=>{ f.sel=null; render(); }});
+        T.prompt=`Cliquez la zone dense d’arrivée (Peuple venant de l’Arène ${ARENA_LABEL[a]}).`;
       } else {
         const from=f.sel, mv=(id,txt)=>{ meepleOff(from); Z(id).meeple=true; log(txt); flowStep(); };
         add(ZB[from].adj.filter(a=>isWooded(a)&&!Z(a).meeple), id=>mv(id,'Le Protecteur déplace un Peuple vers une zone boisée adjacente.'));
-        if (forestAvail()<=0) add(allZ().filter(id=>isDense(id)&&!Z(id).meeple&&!ZB[from].adj.includes(id)), id=>mv(id,'Le Protecteur repositionne un Peuple sur une zone dense.'));
+        if (full) add(allZ().filter(id=>isDense(id)&&!Z(id).meeple&&!ZB[from].adj.includes(id)), id=>mv(id,'Le Protecteur repositionne un Peuple sur une zone dense.'));
+        if (full&&isWooded(from)) ARENAS.forEach(a=>T.arenas[a+'|F']=()=>{ meepleOff(from); S.arenas[a].F++; log(`Le Protecteur déplace un Peuple d’une zone boisée vers l’Arène ${ARENA_LABEL[a]}.`); flowStep(); });
         T.buttons.push({lbl:'Annuler la sélection',fn:()=>{ f.sel=null; render(); }});
-        T.prompt='Cliquez la zone d’arrivée (zone boisée adjacente).';
+        T.prompt=full?'Cliquez la zone d’arrivée (zone boisée adjacente ou zone dense) ou une Arène.':'Cliquez la zone d’arrivée (zone boisée adjacente).';
       }
     }
     if (f.act==='resister'){ add(allZ().filter(id=>{const p=Z(id).piece;return p&&p.type==='prod'&&!f.hit.includes(id)&&ZB[id].adj.some(a=>Z(a).meeple);}), id=>{ f.hit.push(id); weaken(id); flowStep(); }); T.prompt='Cliquez une production adjacente à un Peuple (productions différentes).'; }
@@ -2963,7 +2972,7 @@ const ACT_TIP={
   acheter:'Acheter : une carte Protecteur de la Rivière (coût en $), un Bien de luxe (15 + Conscience, +1 PV) — seulement sur l’emplacement du jeton presse et à sa droite pour la Rivière, ou un don à la Fondation Amazonie. (Les Atouts se jouent hors action : cliquez-en un dans votre main à tout moment de votre tour, entre deux actions.)',
   influencer:'Influencer : placez 1 meeple dans une Arène (ou déplacez-en un si tous sont posés).',
   reboiser:'Reboiser : placez X jetons Forêt (pris en A) sur des zones vides ou boisées (max 3 par zone).',
-  proteger:'Protéger : X fois, placez 1 Peuple de la Forêt sur une zone dense (3 Forêt) ou déplacez-en un vers une zone boisée adjacente.',
+  proteger:'Protéger : X fois, placez 1 Peuple de la Forêt sur une zone dense (3 Forêt) ou déplacez-en un vers une zone boisée adjacente. Si tous vos Peuples sont posés, vous pouvez aussi déplacer un Peuple d’une zone boisée vers une Arène, ou d’une Arène vers une zone dense.',
   resister:'Résister : affaiblissez X productions différentes adjacentes à un Peuple de la Forêt.',
   mobiliser:'Mobiliser : jouez la carte Protecteur de la Rivière de coût X (effet immédiat), ou publiez une Enquête posée sur un emplacement 📰 de coût X.',
   militer:'Militer : X fois, placez 1 Peuple dans une Arène — ou piochez 1 Enquête (max 3 en main).',
@@ -3429,7 +3438,7 @@ const TUTO = [
  { t:'Les 5 actions de la Forêt', img:[], h:`
    <div class="tacts">
    <div>${TI('foret_reboiser.webp')}<p><b>Reboiser</b> : poser X jetons Forêt sur des zones vides ou boisées (3 max par zone).</p></div>
-   <div>${TI('foret_proteger.webp')}<p><b>Protéger</b> : poser des Peuples de la Forêt ${TT('foret_meeple_r')} sur des zones denses (on ne peut plus y déforester), ou les déplacer.</p></div>
+   <div>${TI('foret_proteger.webp')}<p><b>Protéger</b> : poser des Peuples de la Forêt ${TT('foret_meeple_r')} sur des zones denses (on ne peut plus y déforester), ou les déplacer. Quand tous les Peuples sont posés, on peut aussi en déplacer un d’une zone boisée vers une Arène, ou d’une Arène vers une zone dense (1 point d’action par déplacement).</p></div>
    <div>${TI('foret_resister.webp')}<p><b>Résister</b> : affaiblir X cultures adjacentes à un Peuple.</p></div>
    <div>${TI('foret_mobiliser.webp')}<p><b>Mobiliser</b> : activer une carte de la Rivière qui coûte X. Elle rejoint ensuite la Fresque si son symbole y a sa place.</p></div>
    <div>${TI('foret_militer.webp')}<p><b>Militer</b> : placer X Peuples dans les Arènes, ou piocher X Enquêtes.</p></div></div>` },
