@@ -476,6 +476,9 @@ main{min-width:0}
 .coach .ctx{font-size:15px;line-height:1.45}.coach .cbt{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.coach .cbt:empty{display:none}
 .coach .btn{background:#e2cfa3;color:#4a2f1d;border:2px solid #6b4423}.coach .btn.pri{background:#3f8f3a;color:#fff;border-color:#24561f}
 .tuthl{outline:4px solid #ffd54a!important;outline-offset:3px;border-radius:10px;animation:tpulse 1.2s ease-in-out infinite;position:relative;z-index:5}
+/* la barre d'action reste collée et au-dessus du plateau même quand le tutoriel la surligne */
+.abar.tuthl{position:sticky!important;z-index:56!important}
+body.mob:not(.por) .abar.tuthl{position:static!important}
 @keyframes tpulse{0%,100%{box-shadow:0 0 0 0 #ffd54a99}50%{box-shadow:0 0 0 10px #ffd54a00,0 0 22px #ffd54a}}
 .coach.cleft{right:auto!important;left:16px}
 .coach .cpend{background:#fff1c2;border:2px solid #d4a017;border-radius:10px;padding:6px 10px;margin-bottom:8px}
